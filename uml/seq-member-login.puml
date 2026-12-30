@@ -1,0 +1,57 @@
+@startuml seq-member-login
+' Sequence diagram - UC-07 Log in (FR-09, NFR-01) - v0.2.0-design
+' The filter and the password check are Spring Security's; LoginUserService is our class.
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+autonumber
+
+title Sequence - UC-07 Log in (FR-09)
+
+actor "User\n(Member, Librarian or Admin)" as User
+participant "Web browser" as Browser
+box "Spring Boot web application - security package" #F5F5F5
+  participant "Spring Security\nlogin filter" as Filter <<framework>>
+  participant "LoginUserService" as Svc <<service>>
+  participant "UserAccountRepository" as Repo <<repository>>
+end box
+database "PostgreSQL" as DB
+
+User -> Browser : enter email and password
+Browser -> Filter : POST /login (email, password, CSRF token)
+activate Filter
+
+Filter -> Svc : loadUserByUsername(email)
+activate Svc
+Svc -> Repo : findByEmail(email in lower case)
+activate Repo
+Repo -> DB : SELECT * FROM user_account WHERE email = ?
+DB --> Repo : row / none
+Repo --> Svc : Optional<UserAccount>
+deactivate Repo
+
+alt no account with this email
+  Svc --> Filter : throw UsernameNotFoundException
+else account found
+  Svc --> Filter : LoginUser(accountId, email,\npasswordHash, role, enabled)
+end
+deactivate Svc
+
+Filter -> Filter : compare the password with the BCrypt hash,\ncheck that the account is enabled
+
+alt unknown email, wrong password or disabled account
+  Filter --> Browser : redirect to /login?error
+  Browser --> User : "Invalid email or password"
+else login accepted
+  Filter -> Filter : start a new session (new session id)
+  Filter --> Browser : redirect to the page asked for before,\nor to the catalog
+  Browser --> User : page with the menu of the user's role
+end
+deactivate Filter
+
+note over User, Browser
+  All failed logins show the same message, so nobody
+  can find out which emails have an account.
+end note
+
+@enduml

@@ -74,15 +74,36 @@ strict three-tier **layered architecture** (`Controller → Service → Reposito
 
 | Package | Responsibility | Target Increment |
 |---|---|---|
-| `catalog` | Titles, authors, categories, physical copies, public search (`FR-01`–`FR-06`) | `v0.1.0` (current design) |
-| `security` | Cross-cutting authentication, BCrypt, RBAC, staff accounts (`FR-09`, `FR-11`, `FR-12`, `NFR-01`) | Planned (`v0.2.0`) |
-| `member` | Member registration, search, renewal, suspension (`FR-07`, `FR-08`, `FR-10`) | Planned (`v0.2.0`) |
+| `catalog` | Titles, authors, categories, physical copies, public search (`FR-01`–`FR-06`) | `v0.1.0` |
+| `security` | Cross-cutting authentication, BCrypt, RBAC, staff accounts (`FR-09`, `FR-11`, `FR-12`, `NFR-01`) | `v0.2.0` (current design) |
+| `member` | Member registration, search, renewal, suspension (`FR-07`, `FR-08`, `FR-10`) | `v0.2.0` (current design) |
 | `circulation` | Checkouts, returns, overdue scheduler, lost copies, renewals (`FR-13`–`FR-21`) | Planned (`v0.3.0`–`v0.5.0`) |
 | `reservation` | FIFO reservation queues, hold readiness, hold-expiry scheduler (`FR-22`–`FR-26`) | Planned (`v0.6.0`) |
 | `fine` | Overdue/lost fine calculation, simulated payments, waivers (`FR-27`–`FR-30`) | Planned (`v0.7.0`) |
 | `notification` | Creates and shows due-soon, overdue and hold-ready notifications; simulated email adapter (`FR-31`). Hold-ready notices are requested by `reservation` (`FR-23`). | Planned (`v0.8.0`) |
 | `report` | Borrowing history, circulation/fine reports, CSV export (`FR-32`, `FR-33`) | Planned (`v0.8.0`) |
 | `config` | `LendingPolicy` values BR-01–BR-06, BR-09, BR-10 (read by circulation, reservation, fine); admin editing (`FR-34`) | Policy from `v0.3.0`; admin UI `v0.8.0` |
+
+### Security design (v0.2.0)
+
+Spring Security checks every request before a controller runs (`NFR-01`), see
+[activity-login](../uml/rendered/activity-login.png). Hiding a menu entry is only for convenience; the server
+rules below are the protection. An address that is in no row is refused.
+
+| Address | Who may open it |
+|---|---|
+| `/`, `/catalog/**`, `/login`, `/css/**`, `/api/health` | Everyone (`FR-05`, `FR-06`) |
+| `/account/**` | Every logged-in user (`FR-12`) |
+| `/member/**` (from v0.3.0) | `MEMBER` |
+| `/librarian/**` | `LIBRARIAN` |
+| `/admin/**` | `ADMIN` |
+
+An administrator does not get the librarian's pages: `requirements.md` gives that work to the librarian only.
+Every form carries a CSRF token, which Thymeleaf adds automatically.
+
+**First administrator:** only an administrator can create staff accounts, so the first one cannot be created
+in the application. At startup, if no administrator exists, `InitialAdminCreator` creates one from
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` in the local `.env` file, so no password is in Git (`NFR-10`).
 
 ### Key dependencies between packages
 
@@ -139,3 +160,10 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-30 | Every ISBN is stored as ISBN-13 without hyphens; an ISBN-10 is converted first | Both forms mean the same book, so the unique constraint also stops adding it twice (FR-01) | — |
 | 2026-12-30 | Index on `book_copy.title_id` (`V2__add_catalog_index.sql`) | Search counts copies per title; PostgreSQL does not index foreign keys by itself (NFR-02) | erd |
 | 2026-12-30 | Authors and categories are created when the librarian types a new name, and reused when the name exists (upper/lower case ignored) | No requirement asks for separate author and category pages. Limitation: two different authors with the same name share one record | — |
+| 2026-12-30 | Login with a form and a server session, using Spring Security | Fits server-rendered pages; the server can end a session at once, which is harder with tokens (FR-09, FR-11) | seq-member-login, activity-login |
+| 2026-12-30 | A new account gets a random temporary password, shown once to the person who creates it | Email is only simulated, so it cannot be sent. Limitation: the user is asked, but not forced, to change it (FR-12) | seq-member-register |
+| 2026-12-30 | The first administrator is created at startup from the local `.env` file | Only an administrator can create staff accounts (FR-11), and no password may be in Git (NFR-10) | component |
+| 2026-12-30 | A suspended or expired member can still log in; only a disabled account cannot | BR-07 forbids borrowing, renewing and reserving, not seeing one's own loans and fines | class-domain |
+| 2026-12-30 | Member numbers (`M-000001`) come from a PostgreSQL sequence | Two librarians registering at the same moment never get the same number (FR-07) | erd, seq-member-register |
+| 2026-12-30 | Emails are stored in lower case | The unique constraint then also stops `Ali@x.com` and `ali@x.com` (FR-07, FR-09) | erd |
+

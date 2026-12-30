@@ -13,7 +13,7 @@ in Claude Code **on your own computer, with your own Git account**, and say:
 | E | Yazan Amarneh | v0.2.0 Members and security; FR-33/34 of v0.8.0; v1.0.0 release | FR-07–12, FR-33, FR-34 | Ibrahim |
 | F | Ibrahim Hammoudeh | v0.3.0 Borrowing; v0.4.0 Returns and overdue | FR-13–20 | Bashar |
 | G | Bashar Makahleh | v0.5.0 Renewals; v0.7.0 Fines; report PDF | FR-21, FR-27–30 | Abdalrahman |
-| H | Abdalrahman Abu Zahra | v0.6.0 Reservations; FR-31/32 of v0.8.0; diagram images | FR-22–26, FR-31, FR-32 | Yazan |
+| H | Abdalrahman Abu Zahra | v0.6.0 Reservations; FR-31/32 of v0.8.0 | FR-22–26, FR-31, FR-32 | Yazan |
 
 ## Order
 
@@ -24,7 +24,7 @@ v0.1.0 (merge, tag) -> E: v0.2.0 -> F: v0.3.0 -> F: v0.4.0 -> G: v0.5.0, then v0
 
 | Step | Yazan (E) | Ibrahim (F) | Bashar (G) | Abdalrahman (H) |
 |---|---|---|---|---|
-| 1 | v0.2.0 design, then code | v0.3.0 and v0.4.0 design | v0.5.0 and v0.7.0 design; report sections 1–4 | v0.6.0 design; diagram images |
+| 1 | v0.2.0 design, then code | v0.3.0 and v0.4.0 design | v0.5.0 and v0.7.0 design; report sections 1–4 | v0.6.0 design |
 | 2 | Review F; v0.8.0 design (FR-33/34) | v0.3.0 code, then v0.4.0 code | Report sections 5–7 | v0.8.0 design (FR-31/32) |
 | 3 | FR-33/34 code | Help test returns with fines and holds | v0.5.0 code, then v0.7.0 code | v0.6.0 code |
 | 4 | End-to-end tests, v1.0.0 | Demo script and demo data | Final report PDF | FR-31/32 code |
@@ -85,10 +85,8 @@ arrives late.
   Fill in the README contributions table (each member confirms their own row).
 - **Done when:** fine amounts are tested at the limits (0 days, 1 day, at the cap, exactly 5.000 JOD).
 
-## Task H — Reservations, notifications, diagram images *(owner: Abdalrahman)*
+## Task H — Reservations, notifications *(owner: Abdalrahman)*
 
-- **First, 10 minutes:** export `class-domain.png` and `erd.png` again into `uml/rendered/`. Their sources
-  changed in v0.1.0.
 - **v0.6.0:** reserve, first-come-first-served queue, hold on return, hold expiry job, cancel, check out a held
   copy; rules BR-06, BR-07, BR-09. Also refuse a renewal when another member is waiting (BR-03). Design:
   `uml/state-reservation.puml`, `uml/activity-reservation.puml`.

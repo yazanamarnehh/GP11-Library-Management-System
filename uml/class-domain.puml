@@ -1,5 +1,5 @@
 @startuml class-domain
-title GP11 Library Management System - Domain Class Diagram (v0.1.0-design)
+title GP11 Library Management System - Domain Class Diagram (v0.2.0-design)
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -66,6 +66,7 @@ package "security" {
     + disable() : void
     + enable() : void
     + changePassword(newHash : String) : void
+    + changeEmail(newEmail : String) : void
   }
 
   enum Role {
@@ -83,6 +84,7 @@ package "member" {
     - phone : String
     - membershipExpiry : LocalDate
     - suspended : boolean
+    + update(fullName : String, phone : String) : void
     + isMembershipValid(today : LocalDate) : boolean
     + isEligibleToBorrow(today : LocalDate) : boolean
     + suspend() : void

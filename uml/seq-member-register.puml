@@ -1,0 +1,75 @@
+@startuml seq-member-register
+' Sequence diagram - UC-05 Register member (FR-07) - v0.2.0-design
+' Class names match uml/class-domain.puml and uml/component.puml.
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+autonumber
+
+title Sequence - UC-05 Register member (FR-07)
+
+actor Librarian
+participant "Web browser" as Browser
+box "member package" #F5F5F5
+  participant "MemberController" as Ctrl <<controller>>
+  participant "MemberService" as Svc <<service>>
+  participant "MemberRepository" as MemberRepo <<repository>>
+end box
+box "security package" #EEF3FA
+  participant "UserAccountService" as AccSvc <<service>>
+  participant "UserAccountRepository" as AccRepo <<repository>>
+end box
+database "PostgreSQL" as DB
+
+Librarian -> Browser : enter name, email, phone, expiry date
+Browser -> Ctrl : POST /librarian/members
+note right of Browser : Spring Security has already checked\nthe LIBRARIAN role (activity-login)
+activate Ctrl
+Ctrl -> Ctrl : validate form\n(name, email format, expiry date in the future)
+
+alt form invalid
+  Ctrl --> Browser : form + message next to each wrong field
+else form valid
+  Ctrl -> Svc : registerMember(form)
+  activate Svc
+  note right of Svc : @Transactional -\nthe account and the member are\nsaved together or not at all
+
+  Svc -> AccSvc : createAccount(email, MEMBER)
+  activate AccSvc
+  AccSvc -> AccRepo : existsByEmail(email in lower case)
+  AccRepo -> DB : SELECT ... WHERE email = ?
+  DB --> AccRepo : found / none
+  AccRepo --> AccSvc : true / false
+
+  alt email already used
+    AccSvc --> Svc : throw DuplicateEmailException
+    Svc --> Ctrl : DuplicateEmailException
+    Ctrl --> Browser : form + "Email already in use"\n(nothing saved)
+  else email is new
+    AccSvc -> AccSvc : make a random temporary password,\nhash it with BCrypt
+    AccSvc -> AccRepo : save(account with the hash only)
+    AccRepo -> DB : INSERT INTO user_account
+    AccSvc --> Svc : NewAccount(account, temporaryPassword)
+    deactivate AccSvc
+
+    Svc -> MemberRepo : nextMemberNumber()
+    MemberRepo -> DB : SELECT nextval('member_number_seq')
+    DB --> MemberRepo : 42
+    MemberRepo --> Svc : 42
+    Svc -> MemberRepo : save(Member "M-000042", account)
+    MemberRepo -> DB : INSERT INTO member
+    Svc --> Ctrl : RegisteredMember(member, temporaryPassword)
+    Ctrl --> Browser : redirect to the member page\n+ temporary password, shown once
+  end
+  deactivate Svc
+end
+deactivate Ctrl
+
+Browser --> Librarian : member number and temporary password\nto give to the member
+
+note over Librarian, Browser
+  The temporary password is never stored or logged as text.
+  The member changes it after logging in (UC-10, FR-12).
+end note
+
+@enduml
