@@ -27,7 +27,44 @@
 
 ### Run it
 
-Requires JDK 21+.
+Requires JDK 21+ and Docker Desktop (for the database).
+
+#### 1. Set up the database (first time only)
+
+1. From the project root, copy the settings template (works in PowerShell, Git Bash, macOS and Linux):
+
+   ```bash
+   cp config/.env.example .env
+   ```
+
+2. Open the new `.env` file and replace `change-me` with any password you like.
+3. Start PostgreSQL and check that its status says `healthy`:
+
+   ```bash
+   docker compose up -d
+   docker compose ps
+   ```
+
+**About the password**
+
+- **You choose it.** It protects only the database on your own computer, so there is no team password
+  to ask for, and teammates' passwords do not need to match.
+- **Never commit it.** Git ignores `.env`. Leave `config/.env.example` as it is: it is the shared
+  template and must not contain a real password.
+- **Choose it before the first start.** PostgreSQL saves the password when it creates the database, so
+  editing `.env` later does not change it. If you forgot or changed it, reset the database. This
+  **deletes all data in your local database**:
+
+  ```bash
+  docker compose down -v
+  docker compose up -d
+  ```
+
+To stop the database and keep its data, run `docker compose down` (without `-v`).
+
+#### 2. Build and run the app
+
+The app does not use the database yet; the connection is the next step of v0.1.0.
 
 ```bash
 ./mvnw verify            # build and run all tests (Windows: mvnw.cmd verify)
