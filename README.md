@@ -27,12 +27,59 @@
 
 ### Run it
 
-Requires JDK 21+.
+Requires JDK 21+ and Docker Desktop (for the database and the tests).
+
+#### 1. Set up the database (first time only)
+
+1. From the project root, copy the settings template (works in PowerShell, Git Bash, macOS and Linux):
+
+   ```bash
+   cp config/.env.example .env
+   ```
+
+2. Open the new `.env` file and replace `change-me` with your own password. Use
+   **letters and numbers only**: Docker and Spring can read symbols such as `$` and `\` differently.
+3. Start PostgreSQL and check that its status says `healthy`:
+
+   ```bash
+   docker compose up -d
+   docker compose ps
+   ```
+
+**About the password**
+
+- **You choose it.** It protects only the database on your own computer, so there is no team password
+  to ask for, and teammates' passwords do not need to match.
+- **Never commit it.** Git ignores `.env`. Leave `config/.env.example` as it is: it is the shared
+  template and must not contain a real password.
+- **Choose it before the first start.** PostgreSQL saves the password when it creates the database, so
+  editing `.env` later does not change it. If you forgot or changed it, reset the database. This
+  **deletes all data in your local database**:
+
+  ```bash
+  docker compose down -v
+  docker compose up -d
+  ```
+
+To stop the database and keep its data, run `docker compose down` (without `-v`).
+
+#### 2. Build and run the app
+
+Keep Docker Desktop running. The tests start their own temporary PostgreSQL, so they never touch your
+data. The app uses the database from step 1 and reads the password from the same `.env` file, so run it
+from the project root.
 
 ```bash
 ./mvnw verify            # build and run all tests (Windows: mvnw.cmd verify)
 ./mvnw spring-boot:run   # start the app, then open http://localhost:8080/api/health
 ```
+
+If the app stops with `password authentication failed for user "library"`, either `.env` is missing from
+the project root, or its password was changed after the first start (see "About the password" above).
+
+When the app starts, Flyway creates or updates the tables using the SQL files in
+`src/main/resources/db/migration/`. **Never edit a migration that is already pushed**, or the app will
+refuse to start for everyone who has run it. Add a new file with the next number instead (`V2__...sql`).
 
 ## Architecture and diagrams
 
