@@ -311,7 +311,7 @@ classes and statuses follow the glossary in
 **Alternative / exception flows**
 
 - 2a. The current password is wrong → "Current password is wrong".
-- 2b. The new password is shorter than 8 or longer than 72 characters → "The password must have 8 to 72 characters" (BCrypt cannot use more than 72 bytes).
+- 2b. The new password is shorter than 8 characters or longer than 72 bytes → "The password must have 8 to 72 characters (at most 36 in Arabic)". BCrypt cannot use more than 72 bytes, and an Arabic letter takes 2.
 - 2c. The two new passwords differ → "The new passwords do not match".
 
 ---

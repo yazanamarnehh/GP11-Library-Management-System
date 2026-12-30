@@ -92,8 +92,18 @@ This builds the app and starts it together with PostgreSQL (NFR-05). It needs on
 docker compose up -d --build
 ```
 
-Then open http://localhost:8080. Stop an app started with `./mvnw spring-boot:run` first, because both use
+Then open http://localhost:8080 and log in as described in "First login" below.
+Stop an app started with `./mvnw spring-boot:run` first, because both use
 port 8080.
+
+#### First login
+
+1. Before the first start, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 8 characters) in `.env`. If your
+   `.env` is from v0.1.0, copy these two lines from `config/.env.example`.
+2. Start the app. It creates this administrator if there is none yet.
+3. Log in as the administrator and create a librarian under "Staff accounts". Write down the temporary
+   password, because it is shown only once.
+4. Log in as the librarian to manage titles and to register members.
 
 #### Load the demo books (optional)
 
@@ -143,6 +153,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.1.0-design | System analysis and Catalog design: requirements FR-01–FR-34, NFR, BR; increment plan to v1.0.0; C4 L1/L2, component view, use cases, domain class diagram, ERD, BookCopy state diagram, catalog sequence diagrams |
 | v0.1.0 | Catalog: titles, copies, search with availability; PostgreSQL, Flyway and Docker Compose |
 | v0.2.0-design | Members and security design: UC-05–UC-10, login and register sequences, login activity, page access rules |
+| v0.2.0 | Members and security: login, roles, staff accounts, password change; register, search, edit, renew and suspend members |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 
