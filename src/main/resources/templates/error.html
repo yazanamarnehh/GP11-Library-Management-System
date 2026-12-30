@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Shown by Spring Boot for any error the controllers do not handle -->
+<head th:replace="~{layout :: head('Error')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1 th:text="${status == 404} ? 'Page not found' : 'Something went wrong'"></h1>
+    <p><a th:href="@{/catalog/search}">Back to search</a></p>
+</main>
+</body>
+</html>

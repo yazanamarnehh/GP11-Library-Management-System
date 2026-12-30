@@ -31,6 +31,8 @@ Requires JDK 21+ and Docker Desktop (for the database and the tests).
 
 #### 1. Set up the database (first time only)
 
+For a demo, do steps 1 and 2 here, then go to "Run everything with one command" below.
+
 1. From the project root, copy the settings template (works in PowerShell, Git Bash, macOS and Linux):
 
    ```bash
@@ -42,7 +44,7 @@ Requires JDK 21+ and Docker Desktop (for the database and the tests).
 3. Start PostgreSQL and check that its status says `healthy`:
 
    ```bash
-   docker compose up -d
+   docker compose up -d db
    docker compose ps
    ```
 
@@ -58,7 +60,7 @@ Requires JDK 21+ and Docker Desktop (for the database and the tests).
 
   ```bash
   docker compose down -v
-  docker compose up -d
+  docker compose up -d db
   ```
 
 To stop the database and keep its data, run `docker compose down` (without `-v`).
@@ -80,6 +82,28 @@ the project root, or its password was changed after the first start (see "About 
 When the app starts, Flyway creates or updates the tables using the SQL files in
 `src/main/resources/db/migration/`. **Never edit a migration that is already pushed**, or the app will
 refuse to start for everyone who has run it. Add a new file with the next number instead (`V2__...sql`).
+
+#### Run everything with one command (demo)
+
+This builds the app and starts it together with PostgreSQL (NFR-05). It needs only Docker Desktop and the
+`.env` file, not Java:
+
+```bash
+docker compose up -d --build
+```
+
+Then open http://localhost:8080. Stop an app started with `./mvnw spring-boot:run` first, because both use
+port 8080.
+
+#### Load the demo books (optional)
+
+The catalog starts empty. After the app has started once (it creates the tables), load a few invented books:
+
+```bash
+docker compose exec db psql -U library -d library -f data/demo-catalog.sql
+```
+
+Run it once only: a second time it stops with a "duplicate key" error and changes nothing.
 
 ## Architecture and diagrams
 

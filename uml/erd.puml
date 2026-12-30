@@ -170,6 +170,11 @@ fine          ||--o{ payment      : "settled by"
 member        ||--o{ notification : receives
 user_account  |o--o{ lending_policy : "updated_by"
 
+note bottom of book_copy
+  Index on title_id (V2 migration): search counts
+  the available copies per title (NFR-02).
+end note
+
 note right of loan
   NFR-03: a copy has at most one active loan.
   Partial unique index:
