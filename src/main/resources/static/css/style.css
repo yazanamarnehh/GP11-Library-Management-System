@@ -1,6 +1,9 @@
 body { margin: 0; font-family: system-ui, sans-serif; color: #222; line-height: 1.5; }
 header { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; padding: 0.8rem 1.5rem; background: #1f3a5f; color: #fff; }
 header a { color: #fff; margin-right: 1rem; }
+.logout { margin-left: auto; }
+.logout button { margin: 0 0 0 0.8rem; padding: 0.1rem 0.7rem; border: 1px solid #fff; }
+.password { font-family: monospace; font-size: 1.2rem; }
 main { max-width: 60rem; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
 h2 { margin-top: 2rem; }
 
@@ -14,6 +17,7 @@ dd { margin: 0; }
 label { display: block; margin-top: 0.8rem; font-weight: 600; }
 input, textarea, select { box-sizing: border-box; padding: 0.4rem; font: inherit; border: 1px solid #888; border-radius: 4px; }
 input, textarea { width: 100%; max-width: 32rem; }
+label + input, label + select { display: block; }
 button { margin-top: 0.8rem; padding: 0.45rem 1rem; font: inherit; color: #fff; background: #1f3a5f; border: 0; border-radius: 4px; cursor: pointer; }
 button.danger { background: #a32020; }
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }

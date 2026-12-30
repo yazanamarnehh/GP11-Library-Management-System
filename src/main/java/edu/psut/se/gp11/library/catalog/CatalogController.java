@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Catalog pages. /catalog/** is public; /librarian/** will need the LIBRARIAN role from v0.2.0 (NFR-01).
+ * Catalog pages. /catalog/** is public; /librarian/** needs the LIBRARIAN role, see SecurityConfig (NFR-01).
  * After a successful change the browser is redirected, so refreshing the page does not repeat it.
  */
 @Controller
@@ -94,7 +94,7 @@ public class CatalogController {
 
     @GetMapping("/librarian/titles/{titleId}/edit")
     public String editTitle(@PathVariable Long titleId, Model model) {
-        model.addAttribute("titleForm", TitleForm.from(catalogService.getTitle(titleId)));
+        model.addAttribute("titleForm", TitleForm.from(catalogService.getActiveTitle(titleId)));
         return showTitleForm(titleId, model);
     }
 
@@ -147,7 +147,7 @@ public class CatalogController {
     public String changeCopyStatus(@PathVariable Long titleId, @PathVariable Long copyId,
             @RequestParam CopyStatus status, RedirectAttributes redirect) {
         try {
-            catalogService.changeCopyStatus(copyId, status);
+            catalogService.changeCopyStatus(titleId, copyId, status);
             redirect.addFlashAttribute("message", "Copy status changed");
         } catch (CatalogRuleException e) {
             redirect.addFlashAttribute("error", e.getMessage());
@@ -161,7 +161,7 @@ public class CatalogController {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public String notFound(RuntimeException e, Model model) {
         model.addAttribute("error", e.getMessage());
-        return "catalog/not-found";
+        return "not-found";
     }
 
     private void rejectInvalidIsbn(TitleForm form, BindingResult errors) {

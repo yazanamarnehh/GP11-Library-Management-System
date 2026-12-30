@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Members')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>Members</h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <p><a th:href="@{/librarian/members/new}">Register member</a></p>
+    <form class="search" method="get" th:action="@{/librarian/members}">
+        <label for="q">Name, email or member number</label>
+        <input id="q" name="q" type="text" th:value="${q}">
+        <button type="submit">Search</button>
+    </form>
+
+    <th:block th:if="${members != null}">
+        <p th:if="${members.isEmpty()}">No members found</p>
+        <table th:unless="${members.isEmpty()}">
+            <thead>
+            <tr>
+                <th>Number</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Expiry date</th>
+                <th>State</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="member : ${members}">
+                <td><a th:href="@{/librarian/members/{id}(id=${member.id})}" th:text="${member.memberNumber}"></a></td>
+                <td th:text="${member.fullName}"></td>
+                <td th:text="${member.userAccount.email}"></td>
+                <td th:text="${member.membershipExpiry}"></td>
+                <td th:text="${member.suspended} ? 'Suspended' : (${member.isMembershipValid(today)} ? 'Active' : 'Expired')"></td>
+            </tr>
+            </tbody>
+        </table>
+    </th:block>
+</main>
+</body>
+</html>

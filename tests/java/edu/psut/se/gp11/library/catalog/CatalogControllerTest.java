@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -17,11 +18,17 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import edu.psut.se.gp11.library.security.SecurityConfig;
+
 /** Component test: catalog controller and pages, with a mocked service (FR-01, FR-05, FR-06). */
 @WebMvcTest(CatalogController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "LIBRARIAN")
 class CatalogControllerTest {
 
     @Autowired
@@ -77,7 +84,7 @@ class CatalogControllerTest {
 
     @Test
     void incompleteTitleFormShowsAllErrorsAndSavesNothing() throws Exception {
-        mockMvc.perform(post("/librarian/titles").param("isbn", "123").param("publicationYear", "abc")
+        mockMvc.perform(post("/librarian/titles").with(csrf()).param("isbn", "123").param("publicationYear", "abc")
                         .param("replacementPrice", "-1"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("titleForm", "isbn", "title", "authors", "publisher",
@@ -93,7 +100,7 @@ class CatalogControllerTest {
     void duplicateIsbnLinksToTheExistingTitle() throws Exception {
         when(catalogService.addTitle(any())).thenThrow(new DuplicateIsbnException(7L));
 
-        mockMvc.perform(post("/librarian/titles").param("isbn", "9780306406157").param("title", "T")
+        mockMvc.perform(post("/librarian/titles").with(csrf()).param("isbn", "9780306406157").param("title", "T")
                         .param("authors", "A").param("publisher", "P").param("publicationYear", "2026")
                         .param("category", "C").param("replacementPrice", "10"))
                 .andExpect(content().string(containsString("A title with this ISBN already exists")))

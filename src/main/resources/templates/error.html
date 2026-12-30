@@ -5,7 +5,16 @@
 <body>
 <header th:replace="~{layout :: navigation}"></header>
 <main>
-    <h1 th:text="${status == 404} ? 'Page not found' : 'Something went wrong'"></h1>
+    <th:block th:switch="${status}">
+        <h1 th:case="404">Page not found</h1>
+        <th:block th:case="403">
+            <h1>You do not have access to this page</h1>
+            <p>If you were sending a form, the page may have been open for too long. Open it again and retry.</p>
+        </th:block>
+        <h1 th:case="400">The address or form contains a value that is not allowed</h1>
+        <h1 th:case="*">Something went wrong</h1>
+    </th:block>
+
     <p><a th:href="@{/catalog/search}">Back to search</a></p>
 </main>
 </body>

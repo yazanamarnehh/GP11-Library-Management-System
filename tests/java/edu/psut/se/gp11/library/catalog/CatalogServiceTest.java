@@ -77,10 +77,10 @@ class CatalogServiceTest {
     }
 
     @Test
-    void changeCopyStatusOfUnknownCopyFails() {
-        when(bookCopyRepository.findById(9L)).thenReturn(Optional.empty());
+    void changeCopyStatusRefusesCopyThatIsNotOnThisTitle() {
+        when(titleRepository.findWithDetailsById(1L)).thenReturn(Optional.of(activeTitle()));
 
-        assertThatThrownBy(() -> catalogService.changeCopyStatus(9L, CopyStatus.LOST))
+        assertThatThrownBy(() -> catalogService.changeCopyStatus(1L, 9L, CopyStatus.LOST))
                 .isInstanceOf(CopyNotFoundException.class);
     }
 

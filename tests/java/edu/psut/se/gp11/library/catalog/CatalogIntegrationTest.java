@@ -3,6 +3,7 @@ package edu.psut.se.gp11.library.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -23,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,7 @@ import edu.psut.se.gp11.library.TestcontainersConfiguration;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "LIBRARIAN")
 @Import(TestcontainersConfiguration.class)
 @Transactional
 class CatalogIntegrationTest {
@@ -105,7 +108,9 @@ class CatalogIntegrationTest {
         Long id = catalogService.addTitle(form(ISBN, "Java Basics", "Zaid\nAmal")).getId();
         catalogService.addCopy(id, "BC-1", "A-1");
         BookCopy damaged = catalogService.addCopy(id, "BC-2", "A-1");
-        catalogService.changeCopyStatus(damaged.getId(), CopyStatus.DAMAGED);
+        entityManager.flush();
+        entityManager.clear();
+        catalogService.changeCopyStatus(id, damaged.getId(), CopyStatus.DAMAGED);
         catalogService.addTitle(form(OTHER_ISBN, "Cooking", "Huda"));
         entityManager.flush();
 
@@ -128,11 +133,36 @@ class CatalogIntegrationTest {
     void deactivatedTitleDisappearsFromSearch() throws Exception {
         Long id = catalogService.addTitle(form(ISBN, "Java Basics", "Amal")).getId();
 
-        mockMvc.perform(post("/librarian/titles/{id}/deactivate", id))
+        mockMvc.perform(post("/librarian/titles/{id}/deactivate", id).with(csrf()))
                 .andExpect(flash().attribute("message", "Title deactivated"));
         entityManager.flush();
 
         assertThat(catalogService.searchTitles(new SearchCriteria(SearchType.KEYWORD, "java"))).isEmpty();
+    }
+
+    @Test
+    void inactiveTitleCannotBeEdited() throws Exception {
+        Long id = catalogService.addTitle(form(ISBN, "Java Basics", "Amal")).getId();
+        catalogService.deactivateTitle(id);
+
+        mockMvc.perform(get("/librarian/titles/{id}/edit", id)).andExpect(status().isNotFound());
+        assertThatThrownBy(() -> catalogService.updateTitle(id, form(ISBN, "Changed", "Amal")))
+                .isInstanceOf(TitleNotFoundException.class);
+    }
+
+    @Test
+    void copyStatusCannotBeChangedThroughAnotherTitle() throws Exception {
+        Long id = catalogService.addTitle(form(ISBN, "One", "Amal")).getId();
+        Long otherId = catalogService.addTitle(form(OTHER_ISBN, "Two", "Amal")).getId();
+        Long copyId = catalogService.addCopy(id, "BC-1", "A-1").getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/librarian/titles/{id}/copies/{copyId}/status", otherId, copyId).with(csrf())
+                        .param("status", "LOST"))
+                .andExpect(status().isNotFound());
+
+        assertThat(reload(id).availableCopyCount()).isEqualTo(1);
     }
 
     @Test
@@ -142,7 +172,7 @@ class CatalogIntegrationTest {
         jdbcTemplate.update("UPDATE book_copy SET status = 'ON_LOAN' WHERE barcode = 'BC-1'");
         entityManager.clear();
 
-        mockMvc.perform(post("/librarian/titles/{id}/deactivate", id))
+        mockMvc.perform(post("/librarian/titles/{id}/deactivate", id).with(csrf()))
                 .andExpect(flash().attribute("error", "Title has copies on loan or on hold"));
 
         assertThat(reload(id).isActive()).isTrue();
@@ -150,25 +180,25 @@ class CatalogIntegrationTest {
 
     @Test
     void librarianAddsTitleAndCopyThroughThePages() throws Exception {
-        String url = mockMvc.perform(post("/librarian/titles").param("isbn", ISBN).param("title", "Java Basics")
+        String url = mockMvc.perform(post("/librarian/titles").with(csrf()).param("isbn", ISBN).param("title", "Java Basics")
                         .param("authors", "Amal").param("publisher", "Demo Press").param("publicationYear", "2026")
                         .param("category", "Computing").param("replacementPrice", "12.500"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn().getResponse().getRedirectedUrl();
         long id = Long.parseLong(url.substring(url.lastIndexOf('/') + 1));
 
-        mockMvc.perform(post("/librarian/titles/{id}/copies", id).param("barcode", "BC-1").param("shelfLocation", "A-1"))
+        mockMvc.perform(post("/librarian/titles/{id}/copies", id).with(csrf()).param("barcode", "BC-1").param("shelfLocation", "A-1"))
                 .andExpect(redirectedUrl(url));
         entityManager.clear();
 
         mockMvc.perform(get(url))
                 .andExpect(content().string(containsString("BC-1")))
                 .andExpect(content().string(containsString("Copies (1 of 1 available)")));
-        mockMvc.perform(post("/librarian/titles/{id}/copies", id).param("barcode", "BC-1").param("shelfLocation", "B-2"))
+        mockMvc.perform(post("/librarian/titles/{id}/copies", id).with(csrf()).param("barcode", "BC-1").param("shelfLocation", "B-2"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Barcode already in use")))
                 .andExpect(content().string(containsString("autofocus")));
-        mockMvc.perform(post("/librarian/titles/{id}/copies", id).param("barcode", "").param("shelfLocation", ""))
+        mockMvc.perform(post("/librarian/titles/{id}/copies", id).with(csrf()).param("barcode", "").param("shelfLocation", ""))
                 .andExpect(content().string(containsString("Barcode and shelf location are required")));
         mockMvc.perform(get("/librarian/titles/{id}/edit", id))
                 .andExpect(content().string(containsString("value=\"Java Basics\"")));
