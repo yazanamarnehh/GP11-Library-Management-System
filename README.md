@@ -27,7 +27,7 @@
 
 ### Run it
 
-Requires JDK 21+ and Docker Desktop (for the database).
+Requires JDK 21+ and Docker Desktop (for the database and the tests).
 
 #### 1. Set up the database (first time only)
 
@@ -37,7 +37,8 @@ Requires JDK 21+ and Docker Desktop (for the database).
    cp config/.env.example .env
    ```
 
-2. Open the new `.env` file and replace `change-me` with any password you like.
+2. Open the new `.env` file and replace `change-me` with your own password. Use
+   **letters and numbers only**: Docker and Spring can read symbols such as `$` and `\` differently.
 3. Start PostgreSQL and check that its status says `healthy`:
 
    ```bash
@@ -64,12 +65,17 @@ To stop the database and keep its data, run `docker compose down` (without `-v`)
 
 #### 2. Build and run the app
 
-The app does not use the database yet; the connection is the next step of v0.1.0.
+Keep Docker Desktop running. The tests start their own temporary PostgreSQL, so they never touch your
+data. The app uses the database from step 1 and reads the password from the same `.env` file, so run it
+from the project root.
 
 ```bash
 ./mvnw verify            # build and run all tests (Windows: mvnw.cmd verify)
 ./mvnw spring-boot:run   # start the app, then open http://localhost:8080/api/health
 ```
+
+If the app stops with `password authentication failed for user "library"`, either `.env` is missing from
+the project root, or its password was changed after the first start (see "About the password" above).
 
 ## Architecture and diagrams
 

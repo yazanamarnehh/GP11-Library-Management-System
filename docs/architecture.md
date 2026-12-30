@@ -106,7 +106,8 @@ The system runs locally and for demonstration with a single command via **Docker
 | `db` | `postgres:16-alpine` | `5432` | Runs PostgreSQL with a named Docker volume for persistence. Flyway automatically applies migrations when `app` starts on an empty database (`NFR-04`). |
 
 For development and automated testing, `./mvnw verify` runs unit tests alongside Testcontainers
-PostgreSQL integration tests without requiring a manually started database (`NFR-07`).
+PostgreSQL integration tests without requiring a manually started database (`NFR-07`). Docker must be
+running, because Testcontainers starts a temporary PostgreSQL in it.
 
 ## 5. Technology choices
 
@@ -134,3 +135,4 @@ PostgreSQL integration tests without requiring a manually started database (`NFR
 | 2026-11-19 | Package-by-feature: `catalog`, `member`, `security`, `circulation`, `reservation`, `fine`, `notification`, `report` | Each increment maps to one package; easy traceability | component |
 | 2026-11-21 | Added `config` package for `LendingPolicy` (FR-34), stored as a one-row `lending_policy` table seeded from `library.policy.*` defaults | Policy is used by circulation, reservation and fine, so it does not belong in `report`; matches `class-domain` and `erd` (Task D review) | component, class-domain, erd |
 | 2026-11-21 | Hold allocation (FR-23) placed in `reservation`; `notification` only sends the notice | Business decision belongs with the reservation queue (Task B review) | component |
+| 2026-12-30 | Docker Compose and Spring Boot read the same local `.env` file; Hibernate only validates the schema (`ddl-auto=validate`) | One place for the password and none in Git (NFR-10); only Flyway may change the schema (NFR-04) | — |

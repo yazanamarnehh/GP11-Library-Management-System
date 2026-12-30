@@ -17,10 +17,15 @@ All automated tests live in `tests/java` (configured as Maven's test source dire
 | Test | Level | Requirement(s) | Module(s) | Version | Result |
 |---|---|---|---|---|---|
 | `HealthControllerTest` | Unit | — (bootstrap) | `health.HealthController` | v0.0.0 | Pass |
-| `LibraryApplicationTests.contextLoads` | Integration | — (bootstrap) | Whole Spring context | v0.0.0 | Pass |
+| `LibraryApplicationTests.contextLoads` | Integration | NFR-07 | Whole Spring context with PostgreSQL (Testcontainers) | v0.0.0, updated v0.1.0 | Pass |
+| `DatabaseConnectionTest.connectsToPostgres16` | Integration | NFR-04, NFR-07 | Database connection (`application.properties`, `pom.xml`) | v0.1.0 | Pass |
 
 ## Results per increment
 
 ### v0.0.0
 
 `./mvnw verify` — 2 tests, 0 failures (see the prompt record for the run).
+
+### v0.1.0 (in progress)
+
+`./mvnw verify` on 2026-12-30 — 3 tests, 0 failures. Docker must be running for the integration tests.

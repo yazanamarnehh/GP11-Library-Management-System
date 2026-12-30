@@ -41,3 +41,5 @@ branch that changes its status.
 | FR-32 | UC View borrowing history | v0.8.0 | planned: `report` | planned | Planned |
 | FR-33 | UC View reports | v0.8.0 | planned: `report` | planned | Planned |
 | FR-34 | UC Configure lending policy; `class-domain` (`LendingPolicy`) | v0.8.0 | planned: `report` / config | planned | Planned |
+| NFR-04 | PostgreSQL container; `c4-container`, architecture §4 | v0.1.0 | `docker-compose.yml`, `application.properties`; planned: Flyway migrations | `DatabaseConnectionTest` | In progress (connection done, Flyway planned) |
+| NFR-07 | Testcontainers; architecture §4–5 | v0.1.0 | `pom.xml`, `TestcontainersConfiguration` | `DatabaseConnectionTest`, `LibraryApplicationTests` | In progress (test setup done) |
