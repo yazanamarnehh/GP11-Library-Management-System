@@ -19,6 +19,7 @@ All automated tests live in `tests/java` (configured as Maven's test source dire
 | `HealthControllerTest` | Unit | — (bootstrap) | `health.HealthController` | v0.0.0 | Pass |
 | `LibraryApplicationTests.contextLoads` | Integration | NFR-07 | Whole Spring context with PostgreSQL (Testcontainers) | v0.0.0, updated v0.1.0 | Pass |
 | `DatabaseConnectionTest.connectsToPostgres16` | Integration | NFR-04, NFR-07 | Database connection (`application.properties`, `pom.xml`) | v0.1.0 | Pass |
+| `CatalogMigrationTest` (3 tests) | Integration | NFR-04; database rules of FR-01 (unique ISBN) and FR-03 (unique barcode) | `db/migration/V1__create_catalog_tables.sql` | v0.1.0 | Pass |
 
 ## Results per increment
 
@@ -28,4 +29,4 @@ All automated tests live in `tests/java` (configured as Maven's test source dire
 
 ### v0.1.0 (in progress)
 
-`./mvnw verify` on 2026-12-30 — 3 tests, 0 failures. Docker must be running for the integration tests.
+`./mvnw verify` on 2026-12-30 — 6 tests, 0 failures. Docker must be running for the integration tests.

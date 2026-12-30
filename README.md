@@ -77,6 +77,10 @@ from the project root.
 If the app stops with `password authentication failed for user "library"`, either `.env` is missing from
 the project root, or its password was changed after the first start (see "About the password" above).
 
+When the app starts, Flyway creates or updates the tables using the SQL files in
+`src/main/resources/db/migration/`. **Never edit a migration that is already pushed**, or the app will
+refuse to start for everyone who has run it. Add a new file with the next number instead (`V2__...sql`).
+
 ## Architecture and diagrams
 
 | Diagram | Description |
