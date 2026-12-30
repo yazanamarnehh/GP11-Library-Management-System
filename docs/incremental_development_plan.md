@@ -18,7 +18,7 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 | v0.0.0 | Setup | Repository bootstrap | Repo structure, Spring Boot skeleton, Claude rules, build passes | [prompt](../prompts/v0.0.0-repository-bootstrap.md) |
 | v0.1.0-design | Design | System analysis + **Catalog** design | Description, requirements, plan; C4 L1/L2; use cases; domain class diagram; ERD; copy state diagram; catalog sequence diagrams | FR-01–06, NFR-01–10; `uml/c4-*.puml`, `uml/use-case.puml`, `uml/class-domain.puml`, `uml/erd.puml`, `uml/state-book-copy.puml`, `uml/seq-catalog-*.puml` |
 | v0.1.0 | Working | **Catalog**: titles, copies, search | PostgreSQL + Flyway setup, catalog pages, unit/integration tests, demo | FR-01–06, NFR-02/04/05/07; `catalog` package; `tests/.../catalog` |
-| v0.2.0-design | Design | **Members and security** | Member/account sequence diagrams, login activity, security in component view | FR-07–12, NFR-01; `uml/seq-member-*.puml`, `uml/component.puml` |
+| v0.2.0-design | Design | **Members and security** | Member/account sequence diagrams, login activity, security in component view, UC-05–UC-10 descriptions | FR-07–12, NFR-01; `uml/seq-member-login.puml`, `uml/seq-member-register.puml`, `uml/activity-login.puml`, `uml/component.puml` |
 | v0.2.0 | Working | **Members and security** | Member management, role-based login, tests | FR-07–12; `member`, `security` packages |
 | v0.3.0-design | Design | **Borrowing (checkout)** | Checkout sequence diagram, loan state diagram, eligibility activity diagram | FR-13–16, BR-01/02/05/07; `uml/seq-checkout.puml`, `uml/state-loan.puml` |
 | v0.3.0 | Working | **Borrowing (checkout)** | Checkout desk page, member "My loans", rule tests | FR-13–16; `circulation` package |
@@ -55,7 +55,7 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 ### v0.2.0-design / v0.2.0 — Members and security
 - **Main question:** Who are the users, and how is each role restricted to its own functions?
 - **Tools:** Spring Security, BCrypt, Thymeleaf security extras.
-- **Acceptance criteria:** FR-07–12 work; each role sees only its pages; tests prove other roles get 403; passwords hashed (NFR-01).
+- **Acceptance criteria:** FR-07–12 work; each role sees only its pages; tests prove other roles get 403; passwords hashed (NFR-01); disabling an account ends its session; the first administrator is created from `.env`.
 
 ### v0.3.0-design / v0.3.0 — Borrowing
 - **Main question:** Can a librarian lend a copy only when every lending rule is satisfied?

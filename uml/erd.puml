@@ -1,5 +1,5 @@
 @startuml erd
-title GP11 Library Management System - ERD (PostgreSQL, v0.1.0-design)
+title GP11 Library Management System - ERD (PostgreSQL, v0.2.0-design)
 
 hide circle
 skinparam shadowing false
@@ -173,6 +173,12 @@ user_account  |o--o{ lending_policy : "updated_by"
 note bottom of book_copy
   Index on title_id (V2 migration): search counts
   the available copies per title (NFR-02).
+end note
+
+note bottom of member
+  member_number: 'M-' + 6 digits from the
+  sequence member_number_seq (FR-07).
+  user_account.email is stored in lower case.
 end note
 
 note right of loan

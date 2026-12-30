@@ -167,6 +167,155 @@ classes and statuses follow the glossary in
 
 ---
 
+### UC-05 Register member
+
+| Field | Value |
+|---|---|
+| Actors | Librarian |
+| Related requirements | FR-07, NFR-01 |
+| Increment | v0.2.0 |
+| Sequence diagram | [`uml/seq-member-register.puml`](../uml/seq-member-register.puml) |
+| Preconditions | The librarian is logged in. |
+| Postconditions | The member exists with a unique member number and an enabled `MEMBER` account. |
+
+**Main success scenario**
+
+1. The librarian opens "Register member".
+2. The librarian enters name, email, phone (optional) and membership expiry date.
+3. The system checks the form and that no account uses this email.
+4. The system creates the account with a random temporary password, and the member with the next member number (`M-000001`, `M-000002`, …).
+5. The system shows the member page with the member number and the temporary password. The password is shown only this once.
+6. The librarian gives both to the member, who changes the password after logging in (UC-10).
+
+**Alternative / exception flows**
+
+- 3a. A field is missing or invalid, or the expiry date is not in the future → the system shows a message next to the field.
+- 3b. The email is already used → "Email already in use"; nothing is saved.
+
+---
+
+### UC-06 Manage member
+
+| Field | Value |
+|---|---|
+| Actors | Librarian |
+| Related requirements | FR-08 |
+| Increment | v0.2.0 |
+| Preconditions | The librarian is logged in and has opened a member's page (UC-08). |
+| Postconditions | The member's details, expiry date or suspension are changed. |
+
+**Main success scenario (edit details)**
+
+1. The librarian chooses "Edit" and changes the name, email or phone.
+2. The system makes the same checks as UC-05 step 3 and saves.
+3. The system shows the member page with "Member updated".
+
+**Alternative / exception flows**
+
+- 2a. The email is used by another account → "Email already in use".
+- E1. **Renew membership:** the librarian enters a new expiry date. It must be in the future and later than the current one, otherwise: "The new expiry date must be in the future and after the current one".
+- E2. **Suspend / reactivate:** the member's page shows "Suspended". A suspended or expired member can still log in to see their own loans and fines, but cannot borrow, renew or reserve (BR-07, applied from v0.3.0).
+
+---
+
+### UC-07 Log in / log out
+
+| Field | Value |
+|---|---|
+| Actors | Member, Librarian, Administrator |
+| Related requirements | FR-09, NFR-01 |
+| Increment | v0.2.0 |
+| Diagrams | [`uml/seq-member-login.puml`](../uml/seq-member-login.puml), [`uml/activity-login.puml`](../uml/activity-login.puml) |
+| Preconditions | The user has an account. |
+| Postconditions | The user has a session with the role of their account, or no session after logging out. |
+
+**Main success scenario**
+
+1. The user opens "Log in", or opens a protected page and is sent to the login page.
+2. The user enters email and password. Upper and lower case in the email do not matter.
+3. The system compares the password with the stored BCrypt hash and checks that the account is enabled.
+4. The system starts a session and shows the page the user asked for, or the catalog. The menu shows only the actions of the user's role.
+5. To finish, the user chooses "Log out"; the system ends the session and shows the login page.
+
+**Alternative / exception flows**
+
+- 3a. Unknown email, wrong password or disabled account → "Invalid email or password". The message is the same in all three cases, so that nobody can find out which emails have an account.
+- 4a. The user opens a page of another role → "You do not have access to this page" (403).
+
+---
+
+### UC-08 Search members
+
+| Field | Value |
+|---|---|
+| Actors | Librarian |
+| Related requirements | FR-10 |
+| Increment | v0.2.0 |
+| Preconditions | The librarian is logged in. |
+| Postconditions | Nothing is changed. |
+
+**Main success scenario**
+
+1. The librarian opens "Members" and types part of a name, an email or a member number in one search field.
+2. The system shows the matching members: number, name, email, expiry date and state (active, suspended or expired).
+3. The librarian opens a member's page.
+
+**Alternative / exception flows**
+
+- 1a. The search field is empty → "Please enter a search term".
+- 2a. Nobody matches → "No members found".
+
+---
+
+### UC-09 Manage staff accounts
+
+| Field | Value |
+|---|---|
+| Actors | Administrator |
+| Related requirements | FR-11, NFR-01 |
+| Increment | v0.2.0 |
+| Preconditions | The administrator is logged in. |
+| Postconditions | A librarian or administrator account is created, disabled or enabled. |
+
+**Main success scenario (create)**
+
+1. The administrator opens "Staff accounts" and sees all librarian and administrator accounts.
+2. The administrator enters an email and chooses the role `LIBRARIAN` or `ADMIN`.
+3. The system creates the account and shows its temporary password once, as in UC-05.
+
+**Alternative / exception flows**
+
+- 3a. The email is already used → "Email already in use".
+- E1. **Disable:** the account can no longer log in, and if its user is logged in now, that session ends at their next click.
+- E2. **Disable own account** → refused: "You cannot disable your own account". This also means that at least one administrator always remains.
+- E3. **Enable:** the account can log in again with its old password.
+
+---
+
+### UC-10 Change password
+
+| Field | Value |
+|---|---|
+| Actors | Member, Librarian, Administrator |
+| Related requirements | FR-12, NFR-01 |
+| Increment | v0.2.0 |
+| Preconditions | The user is logged in. |
+| Postconditions | Only the new password works. |
+
+**Main success scenario**
+
+1. The user opens "Change password" and enters the current password and the new password twice.
+2. The system checks the current password and the new one, and stores the new BCrypt hash.
+3. The system shows "Password changed".
+
+**Alternative / exception flows**
+
+- 2a. The current password is wrong → "Current password is wrong".
+- 2b. The new password is shorter than 8 or longer than 72 characters → "The password must have 8 to 72 characters" (BCrypt cannot use more than 72 bytes).
+- 2c. The two new passwords differ → "The new passwords do not match".
+
+---
+
 ### UC-11 Check out copy
 
 | Field | Value |

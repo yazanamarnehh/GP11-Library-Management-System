@@ -115,6 +115,9 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | [Use case diagram](uml/use-case.puml) (3 pages) | All actors and use cases UC-01–UC-32 with include/extend; descriptions in [docs/use_cases.md](docs/use_cases.md) |
 | [Sequence: catalog search](uml/seq-catalog-search.puml) | Guest searches the catalog; controller → service → repository → PostgreSQL (FR-05) |
 | [Sequence: add copy](uml/seq-catalog-add-copy.puml) | Librarian adds a copy, including the duplicate-barcode error (FR-03) |
+| [Sequence: log in](uml/seq-member-login.puml) | Login with email and password, one message for every failure (FR-09) |
+| [Sequence: register member](uml/seq-member-register.puml) | Member and account created together, with a temporary password (FR-07) |
+| [Activity: login and authorisation](uml/activity-login.puml) | How every request is checked for login and role (FR-09, NFR-01) |
 | [Domain class diagram](uml/class-domain.puml) | Principal domain classes, enums, associations and multiplicities |
 | [ERD](uml/erd.puml) | PostgreSQL tables, keys, unique constraints and audit columns |
 | [BookCopy state diagram](uml/state-book-copy.puml) | Lifecycle of a copy (`AVAILABLE` … `WITHDRAWN`) with FR-labelled transitions |
@@ -138,6 +141,8 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 |---|---|
 | v0.0.0 | Repository bootstrap (structure, Spring Boot skeleton, Claude rules) — not tagged |
 | v0.1.0-design | System analysis and Catalog design: requirements FR-01–FR-34, NFR, BR; increment plan to v1.0.0; C4 L1/L2, component view, use cases, domain class diagram, ERD, BookCopy state diagram, catalog sequence diagrams |
+| v0.1.0 | Catalog: titles, copies, search with availability; PostgreSQL, Flyway and Docker Compose |
+| v0.2.0-design | Members and security design: UC-05–UC-10, login and register sequences, login activity, page access rules |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 

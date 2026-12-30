@@ -7,13 +7,16 @@ top to bottom direction
 title Component View — Spring Boot Web Application (edu.psut.se.gp11.library)
 
 package "Cross-Cutting Security" {
-    package "security [planned v0.2.0]" as pkg_security {
-        [SecurityConfig & AuthFilter\n(NFR-01: BCrypt + RBAC)] as sec_cfg
-        [AuthController\n(FR-09, FR-11, FR-12)] as sec_ctrl
+    package "security [v0.2.0]" as pkg_security {
+        [SecurityConfig & LoginUserService\n(NFR-01: login, BCrypt, RBAC)] as sec_cfg
+        [AccountController (FR-09, FR-12) /\nStaffAccountController (FR-11)] as sec_ctrl
+        [InitialAdminCreator\n(first ADMIN at startup)] as sec_init
         [UserAccountService] as sec_svc
         [UserAccountRepository] as sec_repo
         sec_ctrl --> sec_svc
         sec_svc --> sec_repo
+        sec_init --> sec_svc
+        sec_cfg --> sec_repo
     }
 }
 
@@ -27,7 +30,7 @@ package "Feature Packages (Controller -> Service -> Repository, NFR-06)" as pkg_
         cat_svc --> cat_repo
     }
 
-    package "member [planned v0.2.0]" as pkg_member {
+    package "member [v0.2.0]" as pkg_member {
         [MemberController\n(FR-07, FR-08, FR-10)] as mem_ctrl
         [MemberService] as mem_svc
         [MemberRepository] as mem_repo
