@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${title.title})}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1 th:text="${title.title}"></h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <p class="message error" th:unless="${title.active}">This title is inactive and does not appear in search.</p>
+
+    <dl>
+        <dt>Authors</dt>
+        <dd><span th:each="author, i : ${title.authors}" th:text="${author.name} + (${i.last} ? '' : ', ')"></span></dd>
+        <dt>ISBN</dt>
+        <dd th:text="${title.isbn}"></dd>
+        <dt>Publisher</dt>
+        <dd th:text="${title.publisher}"></dd>
+        <dt>Year</dt>
+        <dd th:text="${title.publicationYear}"></dd>
+        <dt>Category</dt>
+        <dd th:text="${title.category.name}"></dd>
+        <dt>Replacement price</dt>
+        <dd th:text="${title.replacementPrice} + ' JOD'"></dd>
+        <dt>Description</dt>
+        <dd class="description" th:text="${#strings.defaultString(title.description, '-')}"></dd>
+    </dl>
+
+    <h2 th:text="'Copies (' + ${title.availableCopyCount()} + ' of ' + ${title.copies.size()} + ' available)'"></h2>
+    <p th:if="${title.copies.isEmpty()}">This title has no copies yet.</p>
+    <table th:unless="${title.copies.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Barcode</th>
+            <th>Shelf location</th>
+            <th>Status</th>
+            <th th:if="${title.active}">Change status (librarian)</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="copy : ${title.copies}">
+            <td th:text="${copy.barcode}"></td>
+            <td th:text="${copy.shelfLocation}"></td>
+            <td th:text="${copy.status}"></td>
+            <td th:if="${title.active}">
+                <form class="inline" method="post"
+                      th:action="@{/librarian/titles/{titleId}/copies/{copyId}/status(titleId=${title.id}, copyId=${copy.id})}">
+                    <select name="status" th:aria-label="'New status of copy ' + ${copy.barcode}">
+                        <option th:each="option : ${statuses}" th:value="${option}" th:text="${option}"
+                                th:selected="${option == copy.status}"></option>
+                    </select>
+                    <button type="submit">Change</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <!-- Librarian actions. From v0.2.0 only the LIBRARIAN role sees them (NFR-01). -->
+    <section th:if="${title.active}">
+        <h2>Add copy (librarian)</h2>
+        <form method="post" th:action="@{/librarian/titles/{id}/copies(id=${title.id})}" th:object="${copyForm}">
+            <!-- Both fields share one "required" message, so repeated messages are shown once -->
+            <p class="message error" role="alert"
+               th:each="fieldError : ${#sets.toSet(#fields.errors('*'))}" th:text="${fieldError}"></p>
+            <label for="barcode">Barcode</label>
+            <!-- After an error the cursor returns here, so the browser scrolls to the message -->
+            <input id="barcode" type="text" th:field="*{barcode}" th:autofocus="${#fields.hasErrors('*')}">
+            <label for="shelfLocation">Shelf location</label>
+            <input id="shelfLocation" type="text" th:field="*{shelfLocation}">
+            <button type="submit">Add copy</button>
+        </form>
+
+        <h2>Manage title (librarian)</h2>
+        <p><a th:href="@{/librarian/titles/{id}/edit(id=${title.id})}">Edit title</a></p>
+        <form method="post" th:action="@{/librarian/titles/{id}/deactivate(id=${title.id})}">
+            <button class="danger" type="submit">Deactivate title</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

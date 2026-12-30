@@ -1,4 +1,17 @@
 services:
+  app:
+    build: .
+    environment:
+      # Inside Docker the database host is the service name "db", not localhost
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-library}
+      POSTGRES_USER: ${POSTGRES_USER:-library}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?No password set. Copy config/.env.example to .env and choose one, see README.md}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgres:16-alpine
     environment:
@@ -10,6 +23,8 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+      # Lets psql in the container read the demo data (see "Load the demo books" in README.md)
+      - ./data:/data:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

@@ -20,6 +20,7 @@ package "catalog" {
     - description : String
     - replacementPrice : BigDecimal
     - active : boolean
+    + update(...) : void
     + availableCopyCount() : int
     + canDeactivate() : boolean
     + deactivate() : void

@@ -1,0 +1,4 @@
+# Only pom.xml and src/ are needed to build the image; this also keeps .env out of it
+*
+!pom.xml
+!src
