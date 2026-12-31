@@ -91,6 +91,7 @@ database "PostgreSQL Database\n(Flyway-managed schema, NFR-04)" as pg
 
 ' ---------- Key dependencies between feature packages (service layer) ----------
 mem_svc ..> sec_svc : creates MEMBER account (FR-07)
+circ_svc ..> sec_svc : who lent the copy (NFR-09)
 circ_svc ..> cat_svc : copy status (FR-13, FR-17)
 circ_svc ..> mem_svc : member, suspended / expired (BR-07)
 circ_svc ..> res_svc : on return: allocate hold (FR-17, FR-23)

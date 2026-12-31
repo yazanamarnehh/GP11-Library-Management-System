@@ -56,7 +56,7 @@ public class Member {
         return !today.isAfter(membershipExpiry);
     }
 
-    /** BR-07: a suspended or expired member cannot borrow, renew or reserve (used from v0.3.0). */
+    /** BR-07: a suspended or expired member cannot borrow, renew or reserve. */
     public boolean isEligibleToBorrow(LocalDate today) {
         return !suspended && isMembershipValid(today);
     }

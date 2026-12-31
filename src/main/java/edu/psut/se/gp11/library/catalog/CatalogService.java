@@ -1,9 +1,11 @@
 package edu.psut.se.gp11.library.catalog;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Catalog use cases UC-01 to UC-04 (FR-01 to FR-06). Each method runs in one transaction. */
@@ -75,9 +77,13 @@ public class CatalogService {
         saveTitle(title);
     }
 
-    /** FR-02: a deactivated title stays in the database but no longer appears in search. */
+    /**
+     * FR-02: a deactivated title stays in the database but no longer appears in search. The copies are locked
+     * first, so none of them can be lent between the check and the change.
+     */
     @Transactional
     public void deactivateTitle(Long titleId) {
+        bookCopyRepository.findWithLockByTitleIdOrderById(titleId);
         getTitle(titleId).deactivate();
     }
 
@@ -99,15 +105,23 @@ public class CatalogService {
         }
     }
 
-    /** FR-04, see uml/state-book-copy.puml */
+    /** FR-04, see uml/state-book-copy.puml. Without the lock, this could overwrite ON_LOAN during a checkout. */
     @Transactional
     public BookCopy changeCopyStatus(Long titleId, Long copyId, CopyStatus newStatus) {
-        BookCopy copy = getActiveTitle(titleId).getCopies().stream()
-                .filter(candidate -> candidate.getId().equals(copyId))
-                .findFirst()
-                .orElseThrow(CopyNotFoundException::new);
+        Optional<BookCopy> lockedCopy = bookCopyRepository.findWithLockByIdAndTitleId(copyId, titleId);
+        getActiveTitle(titleId);
+        BookCopy copy = lockedCopy.orElseThrow(CopyNotFoundException::new);
         copy.changeStatus(newStatus);
         return copy;
+    }
+
+    /**
+     * For checkout (FR-13): finds the copy and locks it until the caller's transaction ends (NFR-03).
+     * MANDATORY: a lock is useless without a surrounding transaction, so calling it without one is an error.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public BookCopy lockCopy(String barcode) {
+        return bookCopyRepository.findWithLockByBarcode(barcode.strip()).orElseThrow(CopyNotFoundException::new);
     }
 
     /** @param ownTitleId the title being edited, which may keep its ISBN; null for a new title */
