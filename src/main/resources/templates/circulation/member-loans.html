@@ -5,6 +5,7 @@
 <header th:replace="~{layout :: navigation}"></header>
 <main>
     <h1 th:text="'Loans of ' + ${member.fullName}"></h1>
+    <div th:replace="~{layout :: messages}"></div>
     <p>
         <a class="tag" th:href="@{/librarian/members/{id}(id=${member.id})}">Back to member</a>
         <a th:href="@{/librarian/checkout(memberNumber=${member.memberNumber})}">Check out a copy</a>
