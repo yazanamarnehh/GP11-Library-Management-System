@@ -15,12 +15,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
 import edu.psut.se.gp11.library.catalog.BookCopy;
+import edu.psut.se.gp11.library.config.LendingPolicy;
 import edu.psut.se.gp11.library.member.Member;
 import edu.psut.se.gp11.library.security.UserAccount;
 
 /**
- * One copy lent to one member (FR-13, FR-14), until it is returned (FR-17) or lost (FR-20). The table also has
- * columns for renewals, which are added to this class in v0.5.0.
+ * One copy lent to one member (FR-13, FR-14), until it is returned (FR-17) or lost (FR-20). It can be renewed in
+ * between (FR-21).
  */
 @Entity
 public class Loan {
@@ -61,6 +62,15 @@ public class Loan {
 
     private LocalDateTime returnedAt;
 
+    private int renewalCount;
+
+    /** Who renewed the loan the last time and when (NFR-09). Empty when it was never renewed. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "last_renewed_by")
+    private UserAccount lastRenewedBy;
+
+    private LocalDateTime lastRenewedAt;
+
     protected Loan() {
         // required by JPA
     }
@@ -88,6 +98,34 @@ public class Loan {
     /** 0 when the loan is not late (FR-17, FR-19). */
     public int daysOverdue(LocalDate today) {
         return isOverdue(today) ? -daysRemaining(today) : 0;
+    }
+
+    /** A returned or lost loan is closed for good (FR-17, FR-20). */
+    public boolean isActive() {
+        return status == LoanStatus.ACTIVE || status == LoanStatus.OVERDUE;
+    }
+
+    /** BR-03 */
+    public boolean canRenew(LendingPolicy policy) {
+        return isActive() && renewalCount < policy.getMaxRenewals();
+    }
+
+    /**
+     * FR-21: the new due date counts from today, not from the old due date, so an overdue loan is on time again. The
+     * rules about the member are checked before this, by EligibilityService.
+     */
+    public void renew(LendingPolicy policy, LocalDate today, UserAccount renewedBy) {
+        if (!isActive()) {
+            throw new LoanRuleException("Only an active or overdue loan can be renewed");
+        }
+        if (!canRenew(policy)) {
+            throw new LoanRuleException("Maximum renewals reached");
+        }
+        this.dueDate = policy.renewedDueDateFrom(today);
+        this.renewalCount++;
+        this.status = LoanStatus.ACTIVE;
+        this.lastRenewedBy = renewedBy;
+        this.lastRenewedAt = LocalDateTime.now();
     }
 
     /** FR-17 */
@@ -147,5 +185,17 @@ public class Loan {
 
     public LocalDateTime getReturnedAt() {
         return returnedAt;
+    }
+
+    public int getRenewalCount() {
+        return renewalCount;
+    }
+
+    public UserAccount getLastRenewedBy() {
+        return lastRenewedBy;
+    }
+
+    public LocalDateTime getLastRenewedAt() {
+        return lastRenewedAt;
     }
 }

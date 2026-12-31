@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,7 +17,7 @@ import edu.psut.se.gp11.library.member.MemberService;
 import edu.psut.se.gp11.library.security.UserAccount;
 import edu.psut.se.gp11.library.security.UserAccountService;
 
-/** Borrowing, return and overdue use cases UC-11 and UC-13 to UC-18 (FR-13 to FR-20). */
+/** Borrowing, return, overdue and renewal use cases UC-11 and UC-13 to UC-19 (FR-13 to FR-21). */
 @Service
 @Transactional(readOnly = true)
 public class LoanService {
@@ -62,6 +63,43 @@ public class LoanService {
             // Second protection: the index uq_loan_active_copy refuses another active loan of the same copy.
             throw new LoanRuleException("Copy is not available for loan");
         }
+    }
+
+    /** FR-21: the librarian may renew any member's loan. */
+    @Transactional
+    public Loan renewLoan(Long loanId, Long librarianId) {
+        return renew(loanId, findRenewalTarget(loanId), librarianId);
+    }
+
+    /** FR-21 and NFR-01: a member may renew only their own loan. */
+    @Transactional
+    public Loan renewOwnLoan(Long loanId, Long accountId) {
+        RenewalTarget target = findRenewalTarget(loanId);
+        if (!target.accountId().equals(accountId)) {
+            throw new AccessDeniedException("Not your loan");
+        }
+        return renew(loanId, target, accountId);
+    }
+
+    private RenewalTarget findRenewalTarget(Long loanId) {
+        return loanRepository.findRenewalTarget(loanId).orElseThrow(LoanNotFoundException::new);
+    }
+
+    /**
+     * See uml/seq-renew.puml. The member is locked first and the copy second, as in checkOut(), so two renewals cannot
+     * both use the last one, and a return of the same copy waits (NFR-03). The loan is read after the locks.
+     */
+    private Loan renew(Long loanId, RenewalTarget target, Long accountId) {
+        LocalDate today = LocalDate.now();
+        Member member = memberService.lockMember(target.memberNumber());
+        catalogService.lockCopy(target.barcode());
+        Loan loan = loanRepository.findById(loanId).orElseThrow(LoanNotFoundException::new);
+        if (!loan.isActive()) {
+            throw new LoanRuleException("Only an active or overdue loan can be renewed");
+        }
+        eligibilityService.requireMayRenew(member, today);
+        loan.renew(lendingPolicyService.getPolicy(), today, userAccountService.getAccount(accountId));
+        return loan;
     }
 
     /**

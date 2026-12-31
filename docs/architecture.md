@@ -187,7 +187,9 @@ gives the message. "-" means the value does not matter. Each row becomes a test.
 | R6 (v0.6.0) | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | yes | "This title is reserved by another member" |
 | R7 | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | no | Renewed: due today + 14, `ACTIVE` |
 
-Before the table, a member who names another member's loan gets "access denied" (403).
+Before the table, a member who names another member's loan gets "access denied" (403). To check this and to know
+what to lock, `LoanRepository.findRenewalTarget()` first reads only the member number, the member's account and
+the barcode (`RenewalTarget`). The loan itself is read after the locks.
 
 ### Key dependencies between packages
 

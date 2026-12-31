@@ -23,7 +23,7 @@ import edu.psut.se.gp11.library.member.Member;
 import edu.psut.se.gp11.library.member.MemberRuleException;
 import edu.psut.se.gp11.library.member.MemberService;
 
-/** Unit test: UC-12 at the limit of 5 loans (FR-13, BR-02, BR-07). */
+/** Unit test: UC-12 at the limit of 5 loans (FR-13, FR-21, BR-02, BR-07). */
 @ExtendWith(MockitoExtension.class)
 class EligibilityServiceTest {
 
@@ -56,6 +56,13 @@ class EligibilityServiceTest {
         assertThatThrownBy(() -> eligibilityService.requireMayBorrow(member, policy, TODAY))
                 .isInstanceOf(LoanRuleException.class)
                 .hasMessage("Member has 5 active loans");
+    }
+
+    /** Renewing does not add a loan, so the loans are not even counted. */
+    @Test
+    void loanLimitDoesNotStopARenewal() {
+        assertThatCode(() -> eligibilityService.requireMayRenew(member, TODAY)).doesNotThrowAnyException();
+        verifyNoInteractions(loanRepository);
     }
 
     @Test

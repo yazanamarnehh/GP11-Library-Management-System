@@ -30,4 +30,9 @@ public class EligibilityService {
             throw new LoanRuleException("Member has " + activeLoans + " active loans");
         }
     }
+
+    /** As requireMayBorrow, without the loan limit: renewing does not add a loan (BR-02). */
+    public void requireMayRenew(Member member, LocalDate today) {
+        memberService.requireEligible(member, today); // BR-07
+    }
 }
