@@ -20,8 +20,8 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 | v0.1.0 | Working | **Catalog**: titles, copies, search | PostgreSQL + Flyway setup, catalog pages, unit/integration tests, demo | FR-01–06, NFR-02/04/05/07; `catalog` package; `tests/.../catalog` |
 | v0.2.0-design | Design | **Members and security** | Member/account sequence diagrams, login activity, security in component view, UC-05–UC-10 descriptions | FR-07–12, NFR-01; `uml/seq-member-login.puml`, `uml/seq-member-register.puml`, `uml/activity-login.puml`, `uml/component.puml` |
 | v0.2.0 | Working | **Members and security** | Member management, role-based login, tests | FR-07–12; `member`, `security` packages |
-| v0.3.0-design | Design | **Borrowing (checkout)** | Checkout sequence diagram, loan state diagram, eligibility activity diagram | FR-13–16, BR-01/02/05/07; `uml/seq-checkout.puml`, `uml/state-loan.puml` |
-| v0.3.0 | Working | **Borrowing (checkout)** | Checkout desk page, member "My loans", rule tests | FR-13–16; `circulation` package |
+| v0.3.0-design | Design | **Borrowing (checkout)** | Checkout sequence diagram, loan state diagram, eligibility activity diagram, UC-11–UC-14 descriptions | FR-13–16, NFR-03/09, BR-01/02/07; `uml/seq-checkout.puml`, `uml/state-loan.puml`, `uml/activity-checkout-eligibility.puml` |
+| v0.3.0 | Working | **Borrowing (checkout)** | Checkout desk page, member "My loans", a member's loans, rule and concurrency tests | FR-13–16; `circulation`, `config` packages |
 | v0.4.0-design | Design | **Returns and overdue** | Return sequence diagram, scheduler design, updated loan state diagram | FR-17–20; `uml/seq-return.puml` |
 | v0.4.0 | Working | **Returns and overdue** | Return desk page, overdue job + list, lost copy, tests | FR-17–20; `circulation` package |
 | v0.5.0-design | Design | **Renewals** | Renewal sequence diagram, rule decision table | FR-21, BR-03; `uml/seq-renew.puml` |
@@ -60,7 +60,11 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 ### v0.3.0-design / v0.3.0 — Borrowing
 - **Main question:** Can a librarian lend a copy only when every lending rule is satisfied?
 - **Tools:** Spring transactions, JUnit parameterised tests for rules.
-- **Acceptance criteria:** FR-13–16; each of BR-01/02/05/07 has a passing test with a clear refusal message; a copy cannot be loaned twice (NFR-03).
+- **Acceptance criteria:** FR-13–16; every refusal in UC-11 and UC-12 has a test and a clear message; the due date is
+  checkout date + 14 days (BR-01); the limits are tested (4 and 5 loans, on and after the expiry date); a copy cannot be
+  loaned twice and a member cannot get a sixth loan, proved by tests with two checkouts at the same moment (NFR-03);
+  the librarian and time are stored (NFR-09).
+- **Not included:** BR-05 (unpaid fines) is added in v0.7.0, because fines do not exist yet.
 
 ### v0.4.0-design / v0.4.0 — Returns and overdue
 - **Main question:** Are returns recorded correctly and are overdue loans detected automatically?

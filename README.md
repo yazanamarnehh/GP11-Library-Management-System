@@ -128,9 +128,12 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | [Sequence: log in](uml/seq-member-login.puml) | Login with email and password, one message for every failure (FR-09) |
 | [Sequence: register member](uml/seq-member-register.puml) | Member and account created together, with a temporary password (FR-07) |
 | [Activity: login and authorisation](uml/activity-login.puml) | How every request is checked for login and role (FR-09, NFR-01) |
+| [Sequence: check out copy](uml/seq-checkout.puml) | Checks, row locks and the new loan in one transaction (FR-13, FR-14, NFR-03) |
+| [Activity: checkout checks](uml/activity-checkout-eligibility.puml) | Every check before a copy is lent, with its message (BR-02, BR-07) |
 | [Domain class diagram](uml/class-domain.puml) | Principal domain classes, enums, associations and multiplicities |
 | [ERD](uml/erd.puml) | PostgreSQL tables, keys, unique constraints and audit columns |
 | [BookCopy state diagram](uml/state-book-copy.puml) | Lifecycle of a copy (`AVAILABLE` … `WITHDRAWN`) with FR-labelled transitions |
+| [Loan state diagram](uml/state-loan.puml) | Lifecycle of a loan (`ACTIVE` … `LOST`) with FR-labelled transitions |
 
 ## Repository structure
 
@@ -154,6 +157,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.1.0 | Catalog: titles, copies, search with availability; PostgreSQL, Flyway and Docker Compose |
 | v0.2.0-design | Members and security design: UC-05–UC-10, login and register sequences, login activity, page access rules |
 | v0.2.0 | Members and security: login, roles, staff accounts, password change; register, search, edit, renew and suspend members |
+| v0.3.0-design | Borrowing design: UC-11–UC-14, checkout sequence, checkout checks, loan states, lending policy table |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 

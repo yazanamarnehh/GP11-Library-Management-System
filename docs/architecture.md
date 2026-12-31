@@ -77,7 +77,7 @@ strict three-tier **layered architecture** (`Controller → Service → Reposito
 | `catalog` | Titles, authors, categories, physical copies, public search (`FR-01`–`FR-06`) | `v0.1.0` |
 | `security` | Cross-cutting authentication, BCrypt, RBAC, staff accounts (`FR-09`, `FR-11`, `FR-12`, `NFR-01`) | `v0.2.0` |
 | `member` | Member registration, search, renewal, suspension (`FR-07`, `FR-08`, `FR-10`) | `v0.2.0` |
-| `circulation` | Checkouts, returns, overdue scheduler, lost copies, renewals (`FR-13`–`FR-21`) | Planned (`v0.3.0`–`v0.5.0`) |
+| `circulation` | Checkouts, member eligibility, returns, overdue scheduler, lost copies, renewals (`FR-13`–`FR-21`) | `v0.3.0`–`v0.5.0` |
 | `reservation` | FIFO reservation queues, hold readiness, hold-expiry scheduler (`FR-22`–`FR-26`) | Planned (`v0.6.0`) |
 | `fine` | Overdue/lost fine calculation, simulated payments, waivers (`FR-27`–`FR-30`) | Planned (`v0.7.0`) |
 | `notification` | Creates and shows due-soon, overdue and hold-ready notifications; simulated email adapter (`FR-31`). Hold-ready notices are requested by `reservation` (`FR-23`). | Planned (`v0.8.0`) |
@@ -109,12 +109,38 @@ can be changed and later used by another account.
 in the application. At startup, if no administrator exists, `InitialAdminCreator` creates one from
 `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the local `.env` file, so no password is in Git (`NFR-10`). Docker Compose passes both values to the `app` container.
 
+### Borrowing design (v0.3.0)
+
+See [seq-checkout](../uml/rendered/seq-checkout.png),
+[activity-checkout-eligibility](../uml/rendered/activity-checkout-eligibility.png) and
+[state-loan](../uml/rendered/state-loan.png).
+
+| Address | Page | Role |
+|---|---|---|
+| `/librarian/checkout` | Check out a copy (`FR-13`, `FR-14`) | `LIBRARIAN` |
+| `/librarian/members/{id}/loans` | A member's active loans (`FR-16`) | `LIBRARIAN` |
+| `/member/loans` | My loans (`FR-15`) | `MEMBER` |
+
+The access rules of v0.2.0 already cover these addresses.
+
+**Where each eligibility rule lives (UC-12):** `MemberService` checks suspended and expired (`BR-07`), so
+`reservation` can use the same check without depending on `circulation`. `EligibilityService` in `circulation`
+adds the loan limit (`BR-02`) and, from v0.7.0, unpaid fines (`BR-05`). Checkout and renewal call
+`EligibilityService`.
+
+**Two actions at the same moment (`NFR-03`):** checkout locks the member row and then the copy row
+(`SELECT ... FOR UPDATE`). A second checkout waits, and then sees the new state. The order is always member
+first, copy second, so two checkouts cannot block each other forever. Every other action that changes a copy
+must lock it first as well: changing its status by hand (`FR-04`), deactivating its title (`FR-02`), and later
+the return. Otherwise a librarian who sets a copy to `DAMAGED` during a checkout could overwrite `ON_LOAN`. The
+partial unique index `uq_loan_active_copy` is the second protection.
+
 ### Key dependencies between packages
 
 Services call each other only in the directions shown in the component diagram:
-`circulation` → `catalog` (copy status), `member` (eligibility), `reservation` (allocate a hold on
-return, `FR-23`), `fine` (overdue/lost fines) and `config` (policy); `reservation` → `notification`
-(hold-ready notice) and `config`; `fine` → `config`; `member` → `security` (creates the `MEMBER`
+`circulation` → `catalog` (copy status), `member` (`BR-07`), `reservation` (allocate a hold on
+return, `FR-23`), `fine` (overdue/lost fines, unpaid total) and `config` (policy); `reservation` → `member`
+(`BR-07`), `notification` (hold-ready notice) and `config`; `fine` → `config`; `member` → `security` (creates the `MEMBER`
 account, `FR-07`). Hold allocation is a reservation responsibility; `notification` never decides
 business outcomes, it only records and shows messages.
 
@@ -173,4 +199,9 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-30 | The password limit is 72 bytes, not 72 characters | BCrypt cannot use more than 72 bytes, and an Arabic letter takes 2 (Ibrahim's review of PR #11, FR-12) | — |
 | 2026-12-30 | An inactive title cannot be edited, and a copy is changed only through its own title | Same rule as for adding copies; found in Ibrahim's review of PR #10 (FR-02, FR-04) | — |
 | 2026-12-30 | A request with the zero character (`%00`) is refused with error 400 before it reaches a controller | PostgreSQL cannot store it, so it caused error 500 (Ibrahim's review of PR #10, NFR-01) | — |
+| 2026-12-31 | The starting lending-policy values are inserted by the V4 migration, not read from `library.policy.*` settings. Replaces that part of the two decisions of 2026-11-19 and 2026-11-21 | The values are in one place, the table, which is also what the administrator edits (FR-34). With settings, someone could change the file and nothing would happen | erd, class-domain |
+| 2026-12-31 | Checkout locks the member row, then the copy row; other changes to a copy lock it too | Prevents lending a copy twice, a sixth loan, and overwriting `ON_LOAN` when two people work at the same moment (NFR-03, BR-02) | seq-checkout |
+| 2026-12-31 | BR-07 is checked in `member`; the full check is `EligibilityService` in `circulation` | `reservation` needs only BR-07. If it called `circulation`, the two packages would depend on each other | component, seq-checkout |
+| 2026-12-31 | A copy of a deactivated title cannot be lent | FR-02 forbids deactivating a title with a copy on loan, so lending one afterwards would break the same rule (FR-13) | activity-checkout-eligibility |
+| 2026-12-31 | When several rules fail, only the first is shown | One clear message; FR-13 asks for the reason. Limitation: a second problem is seen only after the first is solved | activity-checkout-eligibility |
 

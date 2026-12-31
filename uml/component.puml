@@ -38,9 +38,9 @@ package "Feature Packages (Controller -> Service -> Repository, NFR-06)" as pkg_
         mem_svc --> mem_repo
     }
 
-    package "circulation [planned v0.3.0-v0.5.0]" as pkg_circ {
+    package "circulation [v0.3.0-v0.5.0]" as pkg_circ {
         [CirculationController\n(FR-13..FR-21)] as circ_ctrl
-        [LoanService &\nOverdueScheduler] as circ_svc
+        [LoanService, EligibilityService (UC-12)\n& OverdueScheduler (v0.4.0)] as circ_svc
         [LoanRepository] as circ_repo
         circ_ctrl --> circ_svc
         circ_svc --> circ_repo
@@ -92,11 +92,12 @@ database "PostgreSQL Database\n(Flyway-managed schema, NFR-04)" as pg
 ' ---------- Key dependencies between feature packages (service layer) ----------
 mem_svc ..> sec_svc : creates MEMBER account (FR-07)
 circ_svc ..> cat_svc : copy status (FR-13, FR-17)
-circ_svc ..> mem_svc : eligibility (BR-02, BR-05, BR-07)
+circ_svc ..> mem_svc : member, suspended / expired (BR-07)
 circ_svc ..> res_svc : on return: allocate hold (FR-17, FR-23)
-circ_svc ..> fine_svc : overdue / lost fine (FR-27, FR-28)
+circ_svc ..> fine_svc : overdue / lost fine (FR-27, FR-28),\nunpaid total (BR-05)
+res_svc ..> mem_svc : suspended / expired (BR-07)
 res_svc ..> notif_svc : hold ready notice (FR-23)
-circ_svc ..> pol_svc : loan period, renewals (BR-01, BR-03)
+circ_svc ..> pol_svc : loan period, loan limit,\nrenewals (BR-01, BR-02, BR-03)
 res_svc ..> pol_svc : hold period (BR-06, BR-09)
 fine_svc ..> pol_svc : fine rate (BR-04, BR-05)
 
