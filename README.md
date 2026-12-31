@@ -131,6 +131,9 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | [Activity: login and authorisation](uml/activity-login.puml) | How every request is checked for login and role (FR-09, NFR-01) |
 | [Sequence: check out copy](uml/seq-checkout.puml) | Checks, row locks and the new loan in one transaction (FR-13, FR-14, NFR-03) |
 | [Activity: checkout checks](uml/activity-checkout-eligibility.puml) | Every check before a copy is lent, with its message (BR-02, BR-07) |
+| [Sequence: return copy](uml/seq-return.puml) | The loan is closed and the copy becomes available in one transaction (FR-17, NFR-03) |
+| [Sequence: overdue check](uml/seq-overdue-job.puml) | Daily job, "Check now" button and the overdue list (FR-18, FR-19) |
+| [Sequence: mark copy lost](uml/seq-mark-lost.puml) | Loan and copy become `LOST`; an old page is refused (FR-20) |
 | [Domain class diagram](uml/class-domain.puml) | Principal domain classes, enums, associations and multiplicities |
 | [ERD](uml/erd.puml) | PostgreSQL tables, keys, unique constraints and audit columns |
 | [BookCopy state diagram](uml/state-book-copy.puml) | Lifecycle of a copy (`AVAILABLE` … `WITHDRAWN`) with FR-labelled transitions |
@@ -160,6 +163,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.2.0 | Members and security: login, roles, staff accounts, password change; register, search, edit, renew and suspend members |
 | v0.3.0-design | Borrowing design: UC-11–UC-14, checkout sequence, checkout checks, loan states, lending policy table |
 | v0.3.0 | Borrowing: check out by member number and barcode, eligibility rules, "My loans", a member's loans |
+| v0.4.0-design | Returns and overdue design: UC-15–UC-18, return, overdue check and mark-lost sequences |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 
