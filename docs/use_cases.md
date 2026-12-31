@@ -66,7 +66,7 @@ classes and statuses follow the glossary in
 - **«include» UC-26 Charge lost copy:** marking a copy lost *always* creates the replacement-price fine.
 - **«include» UC-29 Send notifications:** allocating a hold *always* notifies the member.
 - **«extend» UC-21 Allocate hold → UC-15 Return copy:** only *when* a `WAITING` reservation exists.
-- **«extend» UC-25 Calculate overdue fine → UC-15 Return copy:** only *when* the loan is `OVERDUE`.
+- **«extend» UC-25 Calculate overdue fine → UC-15 Return copy:** only *when* the loan is late.
 - **«extend» UC-24 Check out held copy → UC-11 Check out copy:** only *when* the copy is `ON_HOLD`.
 
 ---
@@ -440,27 +440,119 @@ Renewing does not add a loan, so BR-02 is not checked there. The numbers 5 and 5
 |---|---|
 | Actors | Librarian |
 | Related requirements | FR-17, NFR-03, NFR-09 |
-| Extended by | UC-21 Allocate hold [a `WAITING` reservation exists]; UC-25 Calculate overdue fine [loan is `OVERDUE`] |
+| Extended by | UC-21 Allocate hold [a `WAITING` reservation exists]; UC-25 Calculate overdue fine [the loan is late] |
 | Increment | v0.4.0 (extensions in v0.6.0 and v0.7.0) |
 | Preconditions | The librarian is logged in; the copy has an `ACTIVE` or `OVERDUE` loan. |
 | Postconditions | The loan is `RETURNED` with a return date; the copy is `AVAILABLE` or `ON_HOLD`; a fine exists if the loan was late. |
 
 **Main success scenario**
 
-1. The librarian scans or types the barcode of the returned copy.
-2. The system finds the copy's open loan.
-3. The system closes the loan: status `RETURNED`, return date = today, recording who and when.
+1. The librarian opens "Return" and scans or types the barcode of the copy. The member number is not needed.
+2. The system finds the copy's active loan (`ACTIVE` or `OVERDUE`).
+3. The system closes the loan: status `RETURNED`, return date = today, recording who and when (NFR-09).
 4. The system sets the copy to `AVAILABLE`.
-5. The system shows a confirmation with the member's name and the title.
+5. The system shows a confirmation with the title and the member's name. The form is empty for the next book.
+
+Diagrams: [`seq-return`](../uml/seq-return.puml), [`state-loan`](../uml/state-loan.puml).
 
 **Alternative / exception flows**
 
-- 2a. No open loan for this copy → "This copy is not on loan".
-- 3a. The loan was `OVERDUE` → **extend UC-25**: the system creates a fine of 0.250 JOD per day late,
-  capped at the replacement price (BR-04, FR-27), and shows it.
-- 4a. The title has a `WAITING` reservation → **extend UC-21**: instead of `AVAILABLE`, the copy
+- 1a. Barcode not found → "Copy not found". The barcode stays in the form.
+- 2a. No active loan for this copy → "This copy is not on loan".
+- 2b. The member is suspended or the membership expired → the return continues. BR-07 only stops borrowing,
+  renewing and reserving.
+- 3a. The return date is after the due date → the confirmation also says "N days late". From v0.7.0, **extend
+  UC-25**: the system creates a fine of 0.250 JOD per day late, capped at the replacement price (BR-04, FR-27),
+  and shows it. Lateness is calculated from the dates, so it is correct before the daily job has run.
+- 3b. Two librarians return the same copy at the same moment → the second one sees "This copy is not on loan".
+- 4a. The title has a `WAITING` reservation (from v0.6.0) → **extend UC-21**: instead of `AVAILABLE`, the copy
   becomes `ON_HOLD` for the first reservation in the queue, that reservation becomes `READY`, and the
   member is notified (FR-23). The confirmation tells the librarian to put the copy on the hold shelf.
+
+---
+
+### UC-16 Detect overdue loans
+
+| Field | Value |
+|---|---|
+| Actors | Scheduler; Librarian (starts the same check by hand) |
+| Related requirements | FR-18 |
+| Increment | v0.4.0 |
+| Preconditions | The application is running. |
+| Postconditions | Every `ACTIVE` loan with a due date before today is `OVERDUE`. |
+
+**Main success scenario**
+
+1. Every day at 00:05 the scheduler starts the check.
+2. The system changes every `ACTIVE` loan whose due date is before today to `OVERDUE`.
+3. The system writes the number of changed loans to the log.
+
+Diagram: [`seq-overdue-job`](../uml/seq-overdue-job.puml).
+
+**Alternative / exception flows**
+
+- 1a. The application was not running at 00:05 → the same check runs once when it starts.
+- 1b. A librarian chooses "Check now" on the overdue page → the same check runs, and the page shows how many
+  loans were marked.
+- 2a. The due date is today → the loan is still on time and does not change.
+- 2b. The check runs again on the same day → nothing changes.
+- 2c. A copy is returned at the same moment → its loan stays `RETURNED`.
+
+---
+
+### UC-17 View overdue loans
+
+| Field | Value |
+|---|---|
+| Actors | Librarian |
+| Related requirements | FR-19 |
+| Increment | v0.4.0 |
+| Preconditions | The librarian is logged in. |
+| Postconditions | None: the page only reads. |
+
+**Main success scenario**
+
+1. The librarian opens "Overdue".
+2. The system lists the `OVERDUE` loans, the longest overdue first: member name and number, phone, title,
+   barcode, due date and days overdue.
+
+Diagram: [`seq-overdue-job`](../uml/seq-overdue-job.puml).
+
+**Alternative / exception flows**
+
+- 2a. No overdue loans → "No overdue loans".
+
+---
+
+### UC-18 Mark copy lost
+
+| Field | Value |
+|---|---|
+| Actors | Librarian |
+| Related requirements | FR-20, NFR-03, NFR-09 |
+| Includes | UC-26 Charge lost copy (from v0.7.0) |
+| Increment | v0.4.0 (fine in v0.7.0) |
+| Preconditions | The librarian is logged in; the loan is `ACTIVE` or `OVERDUE`. |
+| Postconditions | The loan and the copy are `LOST`; who and when are recorded. The return date stays empty. |
+
+**Main success scenario**
+
+1. The librarian finds the loan in the member's loans (UC-14) or in the overdue list (UC-17).
+2. The librarian chooses "Mark as lost" and confirms, because a lost loan cannot be opened again.
+3. The system checks that this loan is still the copy's active loan.
+4. The system sets the loan and the copy to `LOST`, recording who and when (NFR-09).
+5. The system shows a confirmation with the title.
+
+Diagram: [`seq-mark-lost`](../uml/seq-mark-lost.puml).
+
+**Alternative / exception flows**
+
+- 2a. The librarian does not confirm → nothing changes.
+- 3a. No loan with this id → "Loan not found".
+- 3b. The loan was closed after the page was opened → "This loan is already closed". If the copy was lent again
+  in the meantime, the new loan does not change.
+- 4a. From v0.7.0 → **include UC-26**: the system creates a fine equal to the replacement price (BR-08, FR-28).
+- 5a. The copy is found later → the librarian sets it back to `AVAILABLE` (UC-04). The loan stays `LOST`.
 
 ---
 

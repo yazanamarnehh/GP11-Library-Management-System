@@ -1,0 +1,53 @@
+@startuml seq-mark-lost
+' Sequence diagram - UC-18 Mark copy lost (FR-20) - v0.4.0-design
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+autonumber
+
+title Sequence - UC-18 Mark copy lost (FR-20)
+
+actor Librarian
+box "circulation package" #F5F5F5
+  participant "CirculationController" as Ctrl <<controller>>
+  participant "LoanService" as Svc <<service>>
+  participant "LoanRepository" as LoanRepo <<repository>>
+end box
+box "other packages" #EEF3FA
+  participant "CatalogService" as CatSvc <<service>>
+  participant "UserAccountService" as AccSvc <<service>>
+end box
+database "PostgreSQL" as DB
+
+Librarian -> Ctrl : "Mark as lost" on a member's loan\nor in the overdue list\nPOST /librarian/loans/{loanId}/lost
+activate Ctrl
+Ctrl -> Svc : markLost(loanId, librarianId)
+activate Svc
+note right of Svc : @Transactional
+Svc -> LoanRepo : findBarcodeOfLoan(loanId)
+LoanRepo --> Svc : barcode
+note right of LoanRepo : no such loan: LoanNotFoundException\n("Loan not found", 404)
+Svc -> CatSvc : lockCopy(barcode)
+CatSvc -> DB : SELECT ... FOR NO KEY UPDATE
+CatSvc --> Svc : BookCopy
+Svc -> LoanRepo : findActiveLoanOfCopy(copyId)
+LoanRepo --> Svc : Loan, or none
+
+alt no active loan, or it is not loanId
+  Svc --> Ctrl : throw LoanRuleException
+  Ctrl --> Librarian : "This loan is already closed"
+  note right of Ctrl : The page was old: the copy was returned\n(and maybe lent again) in the meantime
+else it is the same loan
+  Svc -> AccSvc : getAccount(librarianId)
+  AccSvc --> Svc : UserAccount (who marked it lost, NFR-09)
+  Svc -> Svc : loan.markLost(librarian)\nstatus = LOST, returnDate stays empty
+  Svc -> Svc : copy.markLost()\nstatus = LOST
+  note right of Svc : v0.7.0 adds here: fine =\nreplacement price (FR-28)
+  Svc -> DB : UPDATE loan ...\nUPDATE book_copy SET status = 'LOST'
+  Svc --> Ctrl : Loan
+  Ctrl --> Librarian : "<title> marked as lost"
+end
+deactivate Svc
+deactivate Ctrl
+
+@enduml

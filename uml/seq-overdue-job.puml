@@ -1,0 +1,52 @@
+@startuml seq-overdue-job
+' Sequence diagram - UC-16 Detect overdue loans (FR-18) and UC-17 View overdue loans (FR-19) - v0.4.0-design
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+autonumber
+
+title Sequence - UC-16 Detect overdue loans (FR-18), UC-17 View overdue loans (FR-19)
+
+actor Librarian
+box "circulation package" #F5F5F5
+  participant "OverdueScheduler" as Job <<scheduler>>
+  participant "CirculationController" as Ctrl <<controller>>
+  participant "LoanService" as Svc <<service>>
+  participant "LoanRepository" as LoanRepo <<repository>>
+end box
+database "PostgreSQL" as DB
+
+group UC-16 Detect overdue loans
+  alt every day at 00:05, and once when the application starts
+    Job -> Svc : markOverdueLoans()
+  else a librarian presses "Check now" (for the demo)
+    Librarian -> Ctrl : POST /librarian/overdue/check
+    Ctrl -> Svc : markOverdueLoans()
+  end
+  activate Svc
+  Svc -> LoanRepo : markOverdue(today)
+  LoanRepo -> DB : UPDATE loan SET status = 'OVERDUE'\nWHERE status = 'ACTIVE' AND due_date < today
+  DB --> LoanRepo : number of changed loans
+  LoanRepo --> Svc : 3
+  note right of Svc : Running it again changes nothing:\nthose loans are no longer ACTIVE
+  Svc --> Job : 3 (written to the log)
+  Svc --> Ctrl : 3 ("3 loans marked as overdue")
+  deactivate Svc
+end
+
+group UC-17 View overdue loans
+  Librarian -> Ctrl : GET /librarian/overdue
+  Ctrl -> Svc : getOverdueLoans()
+  Svc -> LoanRepo : findOverdueLoans()
+  LoanRepo -> DB : SELECT ... WHERE status = 'OVERDUE'\nORDER BY due_date
+  LoanRepo --> Svc : loans with member and title
+  Svc --> Ctrl : list, the longest overdue first
+  Ctrl --> Librarian : member, phone, title, barcode,\ndue date, days overdue
+end
+
+note over Librarian, DB
+  A loan due today is still on time: due_date < today is true only from the next day.
+  If a copy is returned at the same moment, the UPDATE waits for that return, checks the status again and skips the loan.
+end note
+
+@enduml

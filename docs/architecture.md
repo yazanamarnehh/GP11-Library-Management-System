@@ -135,6 +135,32 @@ must lock it first as well: changing its status by hand (`FR-04`), deactivating 
 the return. Otherwise a librarian who sets a copy to `DAMAGED` during a checkout could overwrite `ON_LOAN`. The
 partial unique index `uq_loan_active_copy` is the second protection.
 
+### Returns and overdue design (v0.4.0)
+
+See [seq-return](../uml/rendered/seq-return.png), [seq-overdue-job](../uml/rendered/seq-overdue-job.png),
+[seq-mark-lost](../uml/rendered/seq-mark-lost.png) and [state-loan](../uml/rendered/state-loan.png).
+
+| Address | Page or action | Role |
+|---|---|---|
+| `/librarian/return` | Return a copy by barcode (`FR-17`) | `LIBRARIAN` |
+| `/librarian/overdue` | Overdue loans (`FR-19`) | `LIBRARIAN` |
+| `/librarian/overdue/check` (POST) | "Check now": run the overdue check (`FR-18`) | `LIBRARIAN` |
+| `/librarian/loans/{loanId}/lost` (POST) | Mark a loan as lost (`FR-20`) | `LIBRARIAN` |
+
+No migration is needed: V4 already created the return columns of `loan`.
+
+**Locks (`NFR-03`):** return and mark-lost lock only the copy row, and then read its active loan. They change
+nothing that depends on the member, so they do not lock the member row. Checkout locks the member first and the
+copy second, so these actions cannot block each other forever.
+
+**Overdue check:** `OverdueScheduler` calls `LoanService.markOverdueLoans()` every day at 00:05 and once when the
+application starts. It is one `UPDATE` that changes only `ACTIVE` loans with a due date before today, so it can
+run again safely. If a copy is returned at the same moment, PostgreSQL waits, checks the status again and
+skips that loan.
+
+**Later increments** add one call each, inside the same transaction: v0.6.0 in `returnCopy()` (hold, `FR-23`) and
+v0.7.0 in `returnCopy()` and `markLost()` (fines, `FR-27`, `FR-28`).
+
 ### Renewal design (v0.5.0)
 
 See [seq-renew](../uml/rendered/seq-renew.png) and [state-loan](../uml/rendered/state-loan.png).
@@ -232,6 +258,10 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | BR-07 is checked in `member`; the full check is `EligibilityService` in `circulation` | `reservation` needs only BR-07. If it called `circulation`, the two packages would depend on each other | component, seq-checkout |
 | 2026-12-31 | A copy of a deactivated title cannot be lent | FR-02 forbids deactivating a title with a copy on loan, so lending one afterwards would break the same rule (FR-13) | activity-checkout-eligibility |
 | 2026-12-31 | When several rules fail, only the first is shown | One clear message; FR-13 asks for the reason. Limitation: a second problem is seen only after the first is solved | activity-checkout-eligibility |
+| 2026-12-31 | The overdue check runs at 00:05, once when the application starts, and with a "Check now" button | A laptop is usually off at midnight, and the demo cannot wait for it (FR-18) | seq-overdue-job |
+| 2026-12-31 | The overdue list shows loans with status `OVERDUE`; days late are always calculated from the due date | One status for the list, and a late return is correct even before the check has run (FR-17, FR-19) | seq-overdue-job, seq-return |
+| 2026-12-31 | A loan is marked lost by its id, and only while it is still the copy's active loan | On an old page the copy may already be lent to someone else, whose loan must not change (FR-20) | seq-mark-lost |
+| 2026-12-31 | `returned_by` and `returned_at` store who closed a loan and when, also when it is lost; `return_date` is then empty | NFR-09 without a new migration; the copy never came back, so there is no return date | class-domain, erd |
 | 2026-12-31 | `Loan.renew()` also receives today's date and the account that renews | The loan must store who renewed and when (NFR-09), and tests can choose the date | class-domain, seq-renew |
 | 2026-12-31 | Renewal locks the member row, then the copy row, then reads the loan | Same order as checkout: two clicks cannot both use the last renewal, and a return cannot run in between | seq-renew |
 | 2026-12-31 | Renewing an overdue loan is allowed and creates no fine for the days already late (FR-21, BR-04: a fine is created at return). Kept for now | Decided by Bashar Makahleh: changing it needs a new FR-21 and there is no time. The team should still be told | seq-renew, state-loan |
