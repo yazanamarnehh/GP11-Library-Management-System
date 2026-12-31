@@ -6,7 +6,9 @@ title Activity - From reservation to collection (FR-22 to FR-26)
 start
 :Open a title without an available copy;
 :Choose "Reserve";
-|System|
+|    :Check out the copy to this member
+    (copy ON_LOAN,
+    reservation FULFILLED);|
 if (BR-07 and BR-09 allow it?) then (no)
   :Show the reason;
   stop
