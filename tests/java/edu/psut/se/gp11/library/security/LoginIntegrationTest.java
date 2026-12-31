@@ -120,10 +120,34 @@ class LoginIntegrationTest {
         changePassword(user, librarian.temporaryPassword(), "new-password", "different")
                 .andExpect(content().string(containsString("The new passwords do not match")));
         changePassword(user, librarian.temporaryPassword(), "new-password", "new-password")
-                .andExpect(flash().attribute("message", "Password changed"));
+                .andExpect(flash().attribute("message", "Password changed. Other devices are logged out."));
 
         login("lib@library.test", librarian.temporaryPassword()).andExpect(unauthenticated());
         login("lib@library.test", "new-password").andExpect(authenticated());
+    }
+
+    @Test
+    void passwordChangeEndsOnlyTheOtherSessionsOfTheUser() throws Exception {
+        NewAccount librarian = userAccountService.createAccount("lib@library.test", Role.LIBRARIAN);
+        MockHttpSession own = sessionOf(librarian);
+        MockHttpSession otherDevice = sessionOf(librarian);
+        MockHttpSession otherUser = sessionOf(userAccountService.createAccount("two@library.test", Role.LIBRARIAN));
+
+        // A refused change must not log anybody out
+        sendPasswordForm(own, "wrong");
+        mockMvc.perform(get("/librarian/members").session(otherDevice)).andExpect(status().isOk());
+
+        sendPasswordForm(own, librarian.temporaryPassword());
+
+        mockMvc.perform(get("/librarian/members").session(own)).andExpect(status().isOk());
+        mockMvc.perform(get("/librarian/members").session(otherUser)).andExpect(status().isOk());
+        mockMvc.perform(get("/librarian/members").session(otherDevice)).andExpect(redirectedUrl("/login?ended"));
+    }
+
+    private void sendPasswordForm(MockHttpSession session, String currentPassword) throws Exception {
+        mockMvc.perform(post("/account/password").session(session).with(csrf())
+                .param("currentPassword", currentPassword).param("newPassword", "new-password")
+                .param("repeatedPassword", "new-password"));
     }
 
     private ResultActions login(String email, String password) throws Exception {
