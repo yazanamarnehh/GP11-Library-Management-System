@@ -261,7 +261,7 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | When several rules fail, only the first is shown | One clear message; FR-13 asks for the reason. Limitation: a second problem is seen only after the first is solved | activity-checkout-eligibility |
 | 2026-12-31 | `Loan.renew()` also receives today's date and the account that renews | The loan must store who renewed and when (NFR-09), and tests can choose the date | class-domain, seq-renew |
 | 2026-12-31 | Renewal locks the member row, then the copy row, then reads the loan | Same order as checkout: two clicks cannot both use the last renewal, and a return cannot run in between | seq-renew |
-| 2026-12-31 | Renewing an overdue loan is allowed and creates no fine for the days already late (FR-21, BR-04: a fine is created at return). Open point for the team | The requirements say exactly this; changing it needs a requirement change | seq-renew, state-loan |
+| 2026-12-31 | Renewing an overdue loan is allowed and creates no fine for the days already late (FR-21, BR-04: a fine is created at return). Kept for now | Decided by Bashar Makahleh: changing it needs a new FR-21 and there is no time. The team should still be told | seq-renew, state-loan |
 | 2026-12-31 | A late return is found from the dates, not from the status `OVERDUE` | The daily job may not have run yet, and the member still owes the days | seq-fine-return |
 | 2026-12-31 | The outstanding amount is calculated from the payments, not stored | One value cannot disagree with the payments | erd, class-domain |
 | 2026-12-31 | A payment or waiver locks the fine row | Two librarians cannot together take more than is owed | seq-fine-payment |
