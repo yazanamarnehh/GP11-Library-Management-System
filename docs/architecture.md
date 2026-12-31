@@ -129,7 +129,7 @@ adds the loan limit (`BR-02`) and, from v0.7.0, unpaid fines (`BR-05`). Checkout
 `EligibilityService`.
 
 **Two actions at the same moment (`NFR-03`):** checkout locks the member row and then the copy row
-(`SELECT ... FOR UPDATE`). A second checkout waits, and then sees the new state. The order is always member
+(`SELECT ... FOR NO KEY UPDATE`, sent by `@Lock(PESSIMISTIC_WRITE)`). A second checkout waits, and then sees the new state. The order is always member
 first, copy second, so two checkouts cannot block each other forever. Every other action that changes a copy
 must lock it first as well: changing its status by hand (`FR-04`), deactivating its title (`FR-02`), and later
 the return. Otherwise a librarian who sets a copy to `DAMAGED` during a checkout could overwrite `ON_LOAN`. The
@@ -166,7 +166,7 @@ Before the table, a member who names another member's loan gets "access denied" 
 ### Key dependencies between packages
 
 Services call each other only in the directions shown in the component diagram:
-`circulation` → `catalog` (copy status), `member` (`BR-07`), `reservation` (allocate a hold on
+`circulation` → `catalog` (copy status), `member` (`BR-07`), `security` (who lent the copy, `NFR-09`), `reservation` (allocate a hold on
 return, `FR-23`), `fine` (overdue/lost fines, unpaid total) and `config` (policy); `reservation` → `member`
 (`BR-07`), `notification` (hold-ready notice) and `config`; `fine` → `config`; `member` → `security` (creates the `MEMBER`
 account, `FR-07`). Hold allocation is a reservation responsibility; `notification` never decides

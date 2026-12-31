@@ -3,8 +3,11 @@ package edu.psut.se.gp11.library.member;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +15,12 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     @EntityGraph(attributePaths = "userAccount")
     Optional<Member> findWithAccountById(Long id);
+
+    Optional<Member> findByUserAccountId(Long accountId);
+
+    /** The locked row cannot be changed or locked by anyone else until the transaction ends (NFR-03). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Member> findWithLockByMemberNumber(String memberNumber);
 
     /** FR-10: the term may be a part of the name, email or member number, in upper or lower case. */
     @Query("""

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Check out')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>Check out a copy</h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <form method="post" th:action="@{/librarian/checkout}" th:object="${checkoutForm}">
+        <label for="memberNumber">Member number</label>
+        <input id="memberNumber" type="text" placeholder="M-000001" th:field="*{memberNumber}" th:errorclass="invalid"
+               th:autofocus="${#strings.isEmpty(checkoutForm.memberNumber)}">
+        <p class="field-error" th:errors="*{memberNumber}"></p>
+
+        <!-- A barcode scanner types the barcode and presses Enter, which sends the form -->
+        <label for="barcode">Barcode</label>
+        <input id="barcode" type="text" th:field="*{barcode}" th:errorclass="invalid"
+               th:autofocus="${!#strings.isEmpty(checkoutForm.memberNumber)}">
+        <p class="field-error" th:errors="*{barcode}"></p>
+
+        <button type="submit">Check out</button>
+    </form>
+</main>
+</body>
+</html>

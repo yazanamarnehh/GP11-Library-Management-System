@@ -49,14 +49,18 @@ class PageAccessTest {
     @CsvSource({
             "LIBRARIAN, /librarian/members, 200",
             "LIBRARIAN, /librarian/titles/new, 200",
+            "LIBRARIAN, /librarian/checkout, 200",
             "LIBRARIAN, /admin/accounts, 403",
             "LIBRARIAN, /member/loans, 403",
             "ADMIN, /admin/accounts, 200",
             "ADMIN, /librarian/members, 403",
             "ADMIN, /librarian/titles/new, 403",
+            "ADMIN, /librarian/checkout, 403",
             "ADMIN, /member/loans, 403",
             "MEMBER, /librarian/members, 403",
             "MEMBER, /librarian/titles/new, 403",
+            "MEMBER, /librarian/checkout, 403",
+            "MEMBER, /librarian/members/1/loans, 403",
             "MEMBER, /admin/accounts, 403",
             "MEMBER, /account/password, 200",
             "ADMIN, /not-in-the-table, 403"})
@@ -70,6 +74,7 @@ class PageAccessTest {
             "MEMBER, /librarian/titles", "MEMBER, /librarian/titles/1/deactivate",
             "MEMBER, /librarian/titles/1/copies", "MEMBER, /librarian/members",
             "MEMBER, /librarian/members/1/suspend", "MEMBER, /admin/accounts",
+            "MEMBER, /librarian/checkout", "ADMIN, /librarian/checkout",
             "ADMIN, /librarian/members/1/suspend", "LIBRARIAN, /admin/accounts",
             "LIBRARIAN, /admin/accounts/1/disable"})
     void otherRolesCannotSendForms(String role, String address) throws Exception {

@@ -59,6 +59,17 @@ public class BookCopy {
         status = newStatus;
     }
 
+    /** Checkout (FR-13, FR-14). Refused unless the title is active and the copy is AVAILABLE. */
+    public void checkOut() {
+        if (!title.isActive()) {
+            throw new CatalogRuleException("This title is deactivated");
+        }
+        if (!isAvailable()) {
+            throw new CatalogRuleException("Copy is not available for loan");
+        }
+        status = CopyStatus.ON_LOAN;
+    }
+
     public Long getId() {
         return id;
     }
