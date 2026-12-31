@@ -75,8 +75,8 @@ strict three-tier **layered architecture** (`Controller → Service → Reposito
 | Package | Responsibility | Target Increment |
 |---|---|---|
 | `catalog` | Titles, authors, categories, physical copies, public search (`FR-01`–`FR-06`) | `v0.1.0` |
-| `security` | Cross-cutting authentication, BCrypt, RBAC, staff accounts (`FR-09`, `FR-11`, `FR-12`, `NFR-01`) | `v0.2.0` (current design) |
-| `member` | Member registration, search, renewal, suspension (`FR-07`, `FR-08`, `FR-10`) | `v0.2.0` (current design) |
+| `security` | Cross-cutting authentication, BCrypt, RBAC, staff accounts (`FR-09`, `FR-11`, `FR-12`, `NFR-01`) | `v0.2.0` |
+| `member` | Member registration, search, renewal, suspension (`FR-07`, `FR-08`, `FR-10`) | `v0.2.0` |
 | `circulation` | Checkouts, returns, overdue scheduler, lost copies, renewals (`FR-13`–`FR-21`) | Planned (`v0.3.0`–`v0.5.0`) |
 | `reservation` | FIFO reservation queues, hold readiness, hold-expiry scheduler (`FR-22`–`FR-26`) | Planned (`v0.6.0`) |
 | `fine` | Overdue/lost fine calculation, simulated payments, waivers (`FR-27`–`FR-30`) | Planned (`v0.7.0`) |
@@ -92,7 +92,7 @@ rules below are the protection. An address that is in no row is refused.
 
 | Address | Who may open it |
 |---|---|
-| `/`, `/catalog/**`, `/login`, `/css/**`, `/api/health` | Everyone (`FR-05`, `FR-06`) |
+| `/`, `/catalog/**`, `/login`, `/css/**`, `/api/health`, `/error` (the error page) | Everyone (`FR-05`, `FR-06`) |
 | `/account/**` | Every logged-in user (`FR-12`) |
 | `/member/**` (from v0.3.0) | `MEMBER` |
 | `/librarian/**` | `LIBRARIAN` |
@@ -101,9 +101,13 @@ rules below are the protection. An address that is in no row is refused.
 An administrator does not get the librarian's pages: `requirements.md` gives that work to the librarian only.
 Every form carries a CSRF token, which Thymeleaf adds automatically.
 
+**Ending sessions:** the `SessionRegistry` lists the active sessions. Disabling an account marks its sessions
+as ended, so the next request goes to the login page. `LoginUser` is compared by account id, because an email
+can be changed and later used by another account.
+
 **First administrator:** only an administrator can create staff accounts, so the first one cannot be created
 in the application. At startup, if no administrator exists, `InitialAdminCreator` creates one from
-`ADMIN_EMAIL` and `ADMIN_PASSWORD` in the local `.env` file, so no password is in Git (`NFR-10`).
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` in the local `.env` file, so no password is in Git (`NFR-10`). Docker Compose passes both values to the `app` container.
 
 ### Key dependencies between packages
 
@@ -166,4 +170,7 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-30 | A suspended or expired member can still log in; only a disabled account cannot | BR-07 forbids borrowing, renewing and reserving, not seeing one's own loans and fines | class-domain |
 | 2026-12-30 | Member numbers (`M-000001`) come from a PostgreSQL sequence | Two librarians registering at the same moment never get the same number (FR-07) | erd, seq-member-register |
 | 2026-12-30 | Emails are stored in lower case | The unique constraint then also stops `Ali@x.com` and `ali@x.com` (FR-07, FR-09) | erd |
+| 2026-12-30 | The password limit is 72 bytes, not 72 characters | BCrypt cannot use more than 72 bytes, and an Arabic letter takes 2 (Ibrahim's review of PR #11, FR-12) | — |
+| 2026-12-30 | An inactive title cannot be edited, and a copy is changed only through its own title | Same rule as for adding copies; found in Ibrahim's review of PR #10 (FR-02, FR-04) | — |
+| 2026-12-30 | A request with the zero character (`%00`) is refused with error 400 before it reaches a controller | PostgreSQL cannot store it, so it caused error 500 (Ibrahim's review of PR #10, NFR-01) | — |
 

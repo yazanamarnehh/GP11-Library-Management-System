@@ -37,6 +37,15 @@ public class CatalogService {
         return titleRepository.findWithDetailsById(titleId).orElseThrow(TitleNotFoundException::new);
     }
 
+    /** For changes: an inactive title cannot be edited and its copies cannot be changed. */
+    public Title getActiveTitle(Long titleId) {
+        Title title = getTitle(titleId);
+        if (!title.isActive()) {
+            throw new TitleNotFoundException();
+        }
+        return title;
+    }
+
     public List<String> getCategoryNames() {
         return categoryRepository.findAllByOrderByName().stream().map(Category::getName).toList();
     }
@@ -56,7 +65,7 @@ public class CatalogService {
     /** FR-02: edit */
     @Transactional
     public void updateTitle(Long titleId, TitleForm form) {
-        Title title = getTitle(titleId);
+        Title title = getActiveTitle(titleId);
         String isbn = Isbn.toIsbn13(form.getIsbn());
         requireUnusedIsbn(isbn, titleId);
 
@@ -92,11 +101,11 @@ public class CatalogService {
 
     /** FR-04, see uml/state-book-copy.puml */
     @Transactional
-    public BookCopy changeCopyStatus(Long copyId, CopyStatus newStatus) {
-        BookCopy copy = bookCopyRepository.findById(copyId).orElseThrow(CopyNotFoundException::new);
-        if (!copy.getTitle().isActive()) {
-            throw new TitleNotFoundException();
-        }
+    public BookCopy changeCopyStatus(Long titleId, Long copyId, CopyStatus newStatus) {
+        BookCopy copy = getActiveTitle(titleId).getCopies().stream()
+                .filter(candidate -> candidate.getId().equals(copyId))
+                .findFirst()
+                .orElseThrow(CopyNotFoundException::new);
         copy.changeStatus(newStatus);
         return copy;
     }

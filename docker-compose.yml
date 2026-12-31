@@ -6,6 +6,11 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-library}
       POSTGRES_USER: ${POSTGRES_USER:-library}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?No password set. Copy config/.env.example to .env and choose one, see README.md}
+      # The first administrator, see config/.env.example
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Containers use UTC, which has the wrong date in Jordan for the first hours of the day
+      TZ: Asia/Amman
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

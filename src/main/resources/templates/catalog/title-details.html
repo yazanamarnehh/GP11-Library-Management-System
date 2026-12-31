@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout :: head(${title.title})}"></head>
 <body>
 <header th:replace="~{layout :: navigation}"></header>
@@ -33,7 +34,7 @@
             <th>Barcode</th>
             <th>Shelf location</th>
             <th>Status</th>
-            <th th:if="${title.active}">Change status (librarian)</th>
+            <th th:if="${title.active}" sec:authorize="hasRole('LIBRARIAN')">Change status</th>
         </tr>
         </thead>
         <tbody>
@@ -41,7 +42,7 @@
             <td th:text="${copy.barcode}"></td>
             <td th:text="${copy.shelfLocation}"></td>
             <td th:text="${copy.status}"></td>
-            <td th:if="${title.active}">
+            <td th:if="${title.active}" sec:authorize="hasRole('LIBRARIAN')">
                 <form class="inline" method="post"
                       th:action="@{/librarian/titles/{titleId}/copies/{copyId}/status(titleId=${title.id}, copyId=${copy.id})}">
                     <select name="status" th:aria-label="'New status of copy ' + ${copy.barcode}">
@@ -55,9 +56,9 @@
         </tbody>
     </table>
 
-    <!-- Librarian actions. From v0.2.0 only the LIBRARIAN role sees them (NFR-01). -->
-    <section th:if="${title.active}">
-        <h2>Add copy (librarian)</h2>
+    <!-- Librarian actions -->
+    <section th:if="${title.active}" sec:authorize="hasRole('LIBRARIAN')">
+        <h2>Add copy</h2>
         <form method="post" th:action="@{/librarian/titles/{id}/copies(id=${title.id})}" th:object="${copyForm}">
             <!-- Both fields share one "required" message, so repeated messages are shown once -->
             <p class="message error" role="alert"
@@ -70,7 +71,7 @@
             <button type="submit">Add copy</button>
         </form>
 
-        <h2>Manage title (librarian)</h2>
+        <h2>Manage title</h2>
         <p><a th:href="@{/librarian/titles/{id}/edit(id=${title.id})}">Edit title</a></p>
         <form method="post" th:action="@{/librarian/titles/{id}/deactivate(id=${title.id})}">
             <button class="danger" type="submit">Deactivate title</button>

@@ -1,6 +1,6 @@
 # Remaining work to v1.0.0 — task briefs per team member
 
-Proposed split, 30 Dec 2026. Each member owns **complete increments** (design, code, tests and docs), so
+Agreed by all four members on 30 Dec 2026. Each member owns **complete increments** (design, code, tests and docs), so
 everyone has their own commits and pull requests and can explain their part in the oral exam. Open the repo
 in Claude Code **on your own computer, with your own Git account**, and say:
 

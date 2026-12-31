@@ -7,18 +7,18 @@ branch that changes its status.
 | Requirement ID | Use Case / Design Element | Increment / Version | Implementation Module(s) | Test(s) | Status |
 |---|---|---|---|---|---|
 | — | Health endpoint (technical, bootstrap) | v0.0.0 | `src/main/java/edu/psut/se/gp11/library/health/HealthController.java` | `tests/java/edu/psut/se/gp11/library/health/HealthControllerTest.java` | Verified |
-| FR-01 | UC-03 Manage titles; `Title`, `Author`, `Category`; `class-domain`, `erd`, `component` | v0.1.0 | `catalog`: `CatalogController`, `CatalogService.addTitle()`, `Title`, `Isbn`, `TitleForm` | `IsbnTest`, `CatalogControllerTest`, `CatalogIntegrationTest` | Tests pass; not merged yet |
-| FR-02 | UC-03 Manage titles; `Title.canDeactivate()`; `class-domain`, `component` | v0.1.0 | `catalog`: `CatalogService.updateTitle()`, `deactivateTitle()`, `Title.canDeactivate()` | `TitleTest`, `CatalogIntegrationTest` | Tests pass; not merged yet |
-| FR-03 | UC-04 Manage copies; `BookCopy`; `class-domain`, `erd`, `state-book-copy`, `seq-catalog-add-copy` | v0.1.0 | `catalog`: `CatalogService.addCopy()`, `BookCopy`, `BookCopyRepository` | `BookCopyTest`, `CatalogServiceTest`, `CatalogIntegrationTest` | Tests pass; not merged yet |
-| FR-04 | UC-04 Manage copies; `state-book-copy` | v0.1.0 | `catalog`: `CatalogService.changeCopyStatus()`, `BookCopy.changeStatus()` | `BookCopyTest`, `CatalogServiceTest`, `CatalogIntegrationTest` | Tests pass; not merged yet |
-| FR-05 | UC-01 Search catalog; `seq-catalog-search`, `Title.availableCopyCount()` | v0.1.0 | `catalog`: `CatalogController.search()`, `CatalogService.searchTitles()`, `TitleRepository.searchActiveWithAvailability()` | `CatalogControllerTest`, `CatalogServiceTest`, `CatalogIntegrationTest` | Tests pass; not merged yet |
-| FR-06 | UC-02 View title details; `Title`, `BookCopy` | v0.1.0 | `catalog`: `CatalogController.titleDetails()`, `CatalogService.getTitle()` | `CatalogControllerTest`, `CatalogIntegrationTest` | Tests pass; not merged yet |
-| FR-07 | UC-05; `seq-member-register`, `class-domain`, `erd` | v0.2.0 | planned: `member` (`MemberService`), `security` (`UserAccountService`) | planned | Designed (v0.2.0-design) |
-| FR-08 | UC-06; `Member`; `class-domain` | v0.2.0 | planned: `member` (`MemberController`, `MemberService`) | planned | Designed (v0.2.0-design) |
-| FR-09 | UC-07; `seq-member-login`, `activity-login` | v0.2.0 | planned: `security` (`SecurityConfig`, `LoginUserService`) | planned | Designed (v0.2.0-design) |
-| FR-10 | UC-08 | v0.2.0 | planned: `member` (`MemberService`, `MemberRepository`) | planned | Designed (v0.2.0-design) |
-| FR-11 | UC-09; `UserAccount`; `component` | v0.2.0 | planned: `security` (`StaffAccountController`, `UserAccountService`, `InitialAdminCreator`) | planned | Designed (v0.2.0-design) |
-| FR-12 | UC-10; `UserAccount.changePassword()` | v0.2.0 | planned: `security` (`AccountController`, `UserAccountService`) | planned | Designed (v0.2.0-design) |
+| FR-01 | UC-03 Manage titles; `Title`, `Author`, `Category`; `class-domain`, `erd`, `component` | v0.1.0 | `catalog`: `CatalogController`, `CatalogService.addTitle()`, `Title`, `Isbn`, `TitleForm` | `IsbnTest`, `CatalogControllerTest`, `CatalogIntegrationTest` | Verified (PR #10) |
+| FR-02 | UC-03 Manage titles; `Title.canDeactivate()`; `class-domain`, `component` | v0.1.0 | `catalog`: `CatalogService.updateTitle()`, `deactivateTitle()`, `Title.canDeactivate()` | `TitleTest`, `CatalogIntegrationTest` | Verified (PR #10) |
+| FR-03 | UC-04 Manage copies; `BookCopy`; `class-domain`, `erd`, `state-book-copy`, `seq-catalog-add-copy` | v0.1.0 | `catalog`: `CatalogService.addCopy()`, `BookCopy`, `BookCopyRepository` | `BookCopyTest`, `CatalogServiceTest`, `CatalogIntegrationTest` | Verified (PR #10) |
+| FR-04 | UC-04 Manage copies; `state-book-copy` | v0.1.0 | `catalog`: `CatalogService.changeCopyStatus()`, `BookCopy.changeStatus()` | `BookCopyTest`, `CatalogServiceTest`, `CatalogIntegrationTest` | Verified (PR #10) |
+| FR-05 | UC-01 Search catalog; `seq-catalog-search`, `Title.availableCopyCount()` | v0.1.0 | `catalog`: `CatalogController.search()`, `CatalogService.searchTitles()`, `TitleRepository.searchActiveWithAvailability()` | `CatalogControllerTest`, `CatalogServiceTest`, `CatalogIntegrationTest` | Verified (PR #10) |
+| FR-06 | UC-02 View title details; `Title`, `BookCopy` | v0.1.0 | `catalog`: `CatalogController.titleDetails()`, `CatalogService.getTitle()` | `CatalogControllerTest`, `CatalogIntegrationTest` | Verified (PR #10) |
+| FR-07 | UC-05; `seq-member-register`, `class-domain`, `erd` | v0.2.0 | `member`: `MemberController.register()`, `MemberService.registerMember()`; `security`: `UserAccountService.createAccount()` | `UserAccountServiceTest`, `MemberIntegrationTest` | Tests pass; not merged yet |
+| FR-08 | UC-06; `Member`; `class-domain` | v0.2.0 | `member`: `MemberService.updateMember()`, `renewMembership()`, `suspendMember()`, `reactivateMember()` | `MemberTest`, `MemberIntegrationTest` | Tests pass; not merged yet |
+| FR-09 | UC-07; `seq-member-login`, `activity-login` | v0.2.0 | `security`: `SecurityConfig`, `LoginUserService`, `LoginUser` | `LoginIntegrationTest`, `PageAccessTest` | Tests pass; not merged yet |
+| FR-10 | UC-08 | v0.2.0 | `member`: `MemberService.searchMembers()`, `MemberRepository.search()` | `MemberIntegrationTest` | Tests pass; not merged yet |
+| FR-11 | UC-09; `UserAccount`; `component` | v0.2.0 | `security`: `StaffAccountController`, `UserAccountService`, `InitialAdminCreator` | `UserAccountServiceTest`, `LoginUserTest`, `InitialAdminCreatorTest`, `LoginIntegrationTest` | Tests pass; not merged yet |
+| FR-12 | UC-10; `UserAccount.changePassword()` | v0.2.0 | `security`: `AccountController`, `UserAccountService.changePassword()`, `PasswordRules` | `PasswordRulesTest`, `UserAccountServiceTest`, `LoginIntegrationTest` | Tests pass; not merged yet |
 | FR-13 | UC Check out copy; `Loan`; `class-domain`, `erd`, `state-book-copy` | v0.3.0 | planned: `circulation` | planned | Planned |
 | FR-14 | UC Check out copy; `Loan.dueDate`; `class-domain` (`LendingPolicy`) | v0.3.0 | planned: `circulation` | planned | Planned |
 | FR-15 | UC View my loans | v0.3.0 | planned: `circulation` | planned | Planned |
@@ -42,7 +42,7 @@ branch that changes its status.
 | FR-33 | UC View reports | v0.8.0 | planned: `report` | planned | Planned |
 | FR-34 | UC Configure lending policy; `class-domain` (`LendingPolicy`) | v0.8.0 | planned: `report` / config | planned | Planned |
 | NFR-04 | PostgreSQL container and catalog tables; `c4-container`, `erd`, architecture §4 | v0.1.0 | `docker-compose.yml`, `application.properties`, `db/migration/V1__...sql`, `V2__...sql` | `DatabaseConnectionTest`, `CatalogMigrationTest` | Verified for the catalog tables (PR #9) |
-| NFR-01 | `activity-login`; architecture §3 (page access table) | v0.2.0 | planned: `security` (`SecurityConfig`) | planned: each role gets 403 on the others' pages | Designed (v0.2.0-design) |
-| NFR-02 | `seq-catalog-search` (one query), index in `erd` | v0.1.0 | `TitleRepository`, `V2__add_catalog_index.sql` | `CatalogIntegrationTest` (10,000 copies) | Tests pass; not merged yet |
-| NFR-05 | Architecture §4 | v0.1.0 | `Dockerfile`, `docker-compose.yml` | Manual check, see prompt record | Checked; not merged yet |
+| NFR-01 | `activity-login`; architecture §3 (page access table) | v0.2.0 | `security`: `SecurityConfig`, `UserAccountService` (BCrypt) | `PageAccessTest` (other roles get 403), `UserAccountServiceTest`, `WebServerTest` | Tests pass; not merged yet |
+| NFR-02 | `seq-catalog-search` (one query), index in `erd` | v0.1.0 | `TitleRepository`, `V2__add_catalog_index.sql` | `CatalogIntegrationTest` (10,000 copies) | Verified (PR #10) |
+| NFR-05 | Architecture §4 | v0.1.0 | `Dockerfile`, `docker-compose.yml` | Manual check, see prompt record | Checked (PR #10) |
 | NFR-07 | Testcontainers; architecture §4–5 | v0.1.0 | `pom.xml`, `TestcontainersConfiguration` | `DatabaseConnectionTest`, `LibraryApplicationTests` | Tests pass; `CatalogService` line coverage 95 % (54 of 57 lines) |

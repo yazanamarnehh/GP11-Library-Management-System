@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Staff accounts')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>Staff accounts</h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <table>
+        <thead>
+        <tr>
+            <th>Email</th>
+            <th>Role</th>
+            <th>State</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="account : ${accounts}">
+            <td th:text="${account.email}"></td>
+            <td th:text="${account.role}"></td>
+            <td th:text="${account.enabled} ? 'Enabled' : 'Disabled'"></td>
+            <td class="inline">
+                <form method="post" th:if="${account.enabled}"
+                      th:action="@{/admin/accounts/{id}/disable(id=${account.id})}">
+                    <button class="danger" type="submit">Disable</button>
+                </form>
+                <form method="post" th:unless="${account.enabled}"
+                      th:action="@{/admin/accounts/{id}/enable(id=${account.id})}">
+                    <button type="submit">Enable</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>Create account</h2>
+    <form method="post" th:action="@{/admin/accounts}" th:object="${staffAccountForm}">
+        <label for="email">Email</label>
+        <input id="email" type="text" th:field="*{email}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{email}"></p>
+
+        <label for="role">Role</label>
+        <select id="role" name="role">
+            <option th:each="option : ${roles}" th:value="${option}" th:text="${option}"
+                    th:selected="${option == staffAccountForm.role}"></option>
+        </select>
+        <p class="field-error" th:errors="*{role}"></p>
+        <p class="field-error" th:errors="*{staffRole}"></p>
+
+        <button type="submit">Create account</button>
+    </form>
+</main>
+</body>
+</html>
