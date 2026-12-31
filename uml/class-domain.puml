@@ -1,5 +1,5 @@
 @startuml class-domain
-title GP11 Library Management System - Domain Class Diagram (v0.3.0-design)
+title GP11 Library Management System - Domain Class Diagram (v0.5.0-design)
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -109,7 +109,7 @@ package "circulation" {
     + isOverdue(today : LocalDate) : boolean
     + daysOverdue(today : LocalDate) : int
     + canRenew(policy : LendingPolicy) : boolean
-    + renew(policy : LendingPolicy) : void
+    + renew(policy : LendingPolicy, today : LocalDate, renewedBy : UserAccount) : void
     + close(returnDate : LocalDate) : void
     + markLost() : void
   }

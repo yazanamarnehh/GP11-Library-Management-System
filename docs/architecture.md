@@ -135,6 +135,34 @@ must lock it first as well: changing its status by hand (`FR-04`), deactivating 
 the return. Otherwise a librarian who sets a copy to `DAMAGED` during a checkout could overwrite `ON_LOAN`. The
 partial unique index `uq_loan_active_copy` is the second protection.
 
+### Renewal design (v0.5.0)
+
+See [seq-renew](../uml/rendered/seq-renew.png) and [state-loan](../uml/rendered/state-loan.png).
+
+| Address (POST) | Action | Role |
+|---|---|---|
+| `/member/loans/{loanId}/renew` | Renew one of my loans | `MEMBER` |
+| `/librarian/loans/{loanId}/renew` | Renew any member's loan | `LIBRARIAN` |
+
+The "Renew" button is on "My loans" and on the librarian's list of a member's loans. It is always shown, so that
+a refused user learns the reason. The librarian's list also shows how often each loan was renewed, and by whom
+and when the last time (`NFR-09`).
+
+**Decision table of renewals** (`FR-21`). The rules are checked from R1 downwards and the first one that applies
+gives the message. "-" means the value does not matter. Each row becomes a test.
+
+| Row | Loan status | Suspended | Membership expired | Unpaid fines above 5.000 | Renewals used | Another member waiting | Result |
+|---|---|---|---|---|---|---|---|
+| R1 | `RETURNED` or `LOST` | - | - | - | - | - | "Only an active or overdue loan can be renewed" |
+| R2 | `ACTIVE` / `OVERDUE` | yes | - | - | - | - | "Member is suspended" |
+| R3 | `ACTIVE` / `OVERDUE` | no | yes | - | - | - | "Membership expired on \<date\>" |
+| R4 (v0.7.0) | `ACTIVE` / `OVERDUE` | no | no | yes | - | - | Message defined in v0.7.0 |
+| R5 | `ACTIVE` / `OVERDUE` | no | no | no | 2 | - | "Maximum renewals reached" |
+| R6 (v0.6.0) | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | yes | "This title is reserved by another member" |
+| R7 | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | no | Renewed: due today + 14, `ACTIVE` |
+
+Before the table, a member who names another member's loan gets "access denied" (403).
+
 ### Key dependencies between packages
 
 Services call each other only in the directions shown in the component diagram:
@@ -204,4 +232,6 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | BR-07 is checked in `member`; the full check is `EligibilityService` in `circulation` | `reservation` needs only BR-07. If it called `circulation`, the two packages would depend on each other | component, seq-checkout |
 | 2026-12-31 | A copy of a deactivated title cannot be lent | FR-02 forbids deactivating a title with a copy on loan, so lending one afterwards would break the same rule (FR-13) | activity-checkout-eligibility |
 | 2026-12-31 | When several rules fail, only the first is shown | One clear message; FR-13 asks for the reason. Limitation: a second problem is seen only after the first is solved | activity-checkout-eligibility |
-
+| 2026-12-31 | `Loan.renew()` also receives today's date and the account that renews | The loan must store who renewed and when (NFR-09), and tests can choose the date | class-domain, seq-renew |
+| 2026-12-31 | Renewal locks the member row, then the copy row, then reads the loan | Same order as checkout: two clicks cannot both use the last renewal, and a return cannot run in between | seq-renew |
+| 2026-12-31 | Renewing an overdue loan is allowed and creates no fine for the days already late (FR-21, BR-04: a fine is created at return). Open point for the team | The requirements say exactly this; changing it needs a requirement change | seq-renew, state-loan |

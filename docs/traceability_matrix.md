@@ -27,7 +27,7 @@ branch that changes its status.
 | FR-18 | UC Detect overdue loans (Scheduler) | v0.4.0 | planned: `circulation` | planned | Planned |
 | FR-19 | UC View overdue loans | v0.4.0 | planned: `circulation` | planned | Planned |
 | FR-20 | UC Mark copy lost; `state-book-copy` | v0.4.0 | planned: `circulation` | planned | Planned |
-| FR-21 | UC Renew loan; `class-domain` (`Loan.renew`) | v0.5.0 | planned: `circulation` | planned | Planned |
+| FR-21 | UC-19; `seq-renew`, `state-loan`, `class-domain` (`Loan.renew`), decision table in architecture §3 | v0.5.0 (BR-05 in v0.7.0) | planned: `circulation` | planned (one test per table row) | Designed |
 | FR-22 | UC Reserve title; `Reservation`; `class-domain`, `erd` | v0.6.0 | planned: `reservation` | planned | Planned |
 | FR-23 | UC Allocate hold (System); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned |
 | FR-24 | UC Expire holds (Scheduler); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned |
