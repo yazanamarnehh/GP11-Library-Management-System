@@ -116,7 +116,7 @@ public class CatalogService {
     }
 
     /**
-     * For checkout (FR-13): finds the copy and locks it until the caller's transaction ends (NFR-03).
+     * For checkout, return and mark lost (FR-13, FR-17, FR-20): finds the copy and locks it until the caller's transaction ends (NFR-03).
      * MANDATORY: a lock is useless without a surrounding transaction, so calling it without one is an error.
      */
     @Transactional(propagation = Propagation.MANDATORY)

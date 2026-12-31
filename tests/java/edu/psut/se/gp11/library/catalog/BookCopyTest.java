@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** Unit test: status changes and checkout follow uml/state-book-copy.puml (FR-03, FR-04, FR-13). */
+/** Unit test: status changes follow uml/state-book-copy.puml (FR-03, FR-04, FR-13, FR-17, FR-20). */
 class BookCopyTest {
 
     @Test
@@ -72,6 +72,28 @@ class BookCopyTest {
         assertThatThrownBy(copy::checkOut).isInstanceOf(CatalogRuleException.class)
                 .hasMessage("This title is deactivated");
         assertThat(copy.getStatus()).isEqualTo(CopyStatus.AVAILABLE);
+    }
+
+    @Test
+    void copyOnLoanCanBeReturnedOrLost() {
+        BookCopy returned = copyWithStatus(CopyStatus.ON_LOAN);
+        returned.returnToShelf();
+        assertThat(returned.getStatus()).isEqualTo(CopyStatus.AVAILABLE);
+
+        BookCopy lost = copyWithStatus(CopyStatus.ON_LOAN);
+        lost.markLost();
+        assertThat(lost.getStatus()).isEqualTo(CopyStatus.LOST);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CopyStatus.class, names = "ON_LOAN", mode = EnumSource.Mode.EXCLUDE)
+    void copyThatIsNotOnLoanCannotBeReturnedOrLost(CopyStatus from) {
+        BookCopy copy = copyWithStatus(from);
+
+        assertThatThrownBy(copy::returnToShelf).isInstanceOf(CatalogRuleException.class)
+                .hasMessage("Copy is not on loan");
+        assertThatThrownBy(copy::markLost).isInstanceOf(CatalogRuleException.class);
+        assertThat(copy.getStatus()).isEqualTo(from);
     }
 
     private static Title title() {
