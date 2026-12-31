@@ -189,7 +189,7 @@ Full plan: [docs/incremental_development_plan.md](docs/incremental_development_p
 
 | Member | Main responsibility | Commits |
 |---|---|---|
-| Yazan Amarneh | Requirements and plan; v0.1.0 catalog; v0.2.0 members and security; v0.3.1 fix; v0.6.0 reservations (code); v1.0.0 release | 21 |
+| Yazan Amarneh | Requirements and plan; v0.1.0 catalog; v0.2.0 members and security; v0.3.1 fix; v0.6.0 reservations (code); v1.0.0 release | 23 |
 | Ibrahim Hammoudeh | Use cases; v0.3.0 borrowing; v0.4.0 returns and overdue | 18 |
 | Bashar Makahleh | C4 architecture and component view; v0.5.0 renewals; v0.7.0 fines | 35 |
 | Abdalrahman Abu Zahra | Domain model, ERD, copy state diagram; v0.6.0 reservations (first design) | 4 |
