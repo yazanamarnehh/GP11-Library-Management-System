@@ -113,9 +113,10 @@ With the row lock on the fine removed in a separate copy, `FineConcurrencyTest` 
 
 `./mvnw verify` on 2026-12-31 — 317 tests, 0 failures.
 
-Manual walkthrough of v0.7.0 with Docker Compose on the same day, with synthetic data: an existing v0.3.1 database was upgraded
-(migration V6 ran); the librarian logged in and checked out a copy (due 14 days later); a copy that was 11 days late was
-returned and the page showed a fine of 2.750 JOD (BR-04). Reservations (v0.6.0) were
-merged later and are covered by the automated tests. There is no automated browser test.
+Manual walkthrough with Docker Compose on the same day, with synthetic data. An existing database was upgraded
+(migrations V6 and V7 ran). The librarian checked out a copy (due 14 days later) and returned a copy that was 11 days
+late: the page showed a fine of 2.750 JOD (BR-04). Two members reserved a title and saw their places in the queue; the
+returned copy was held for the first one, refused to another member, passed on when the first one cancelled, and
+checked out to the second one (FR-22, FR-23, FR-25, FR-26). There is no automated browser test.
 
 Docker must be running for the integration and system tests.
