@@ -132,9 +132,8 @@ package "reservation" {
     - status : ReservationStatus
     - readyAt : LocalDateTime
     - holdExpiresAt : LocalDateTime
-    + queuePosition() : int
-    + markReady(copy : BookCopy, policy : LendingPolicy) : void
-    + fulfill() : void
+    + makeReady(copy : BookCopy, now : LocalDateTime, holdExpiresAt : LocalDateTime) : void
+    + fulfil() : void
     + cancel() : void
     + expire() : void
     + isHoldExpired(now : LocalDateTime) : boolean

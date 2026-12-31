@@ -18,6 +18,7 @@ end box
 box "other packages" #EEF3FA
   participant "CatalogService" as CatSvc <<service>>
   participant "UserAccountService" as AccSvc <<service>>
+  participant "ReservationService" as ResSvc <<service>>
 end box
 database "PostgreSQL" as DB
 
@@ -29,7 +30,9 @@ Ctrl -> Svc : returnCopy(barcode, librarianId)
 activate Svc
 note right of Svc : @Transactional -\nloan and copy are changed\ntogether or not at all (NFR-03)
 
-Svc -> CatSvc : lockCopy(barcode)
+Svc -> CatSvc : lockTitleAndCopy(barcode)
+CatSvc -> DB : SELECT ... FROM title WHERE id = ? FOR NO KEY UPDATE
+note right of CatSvc : v0.6.0: nobody can reserve the title\nwhile a copy comes back (NFR-03)
 CatSvc -> DB : SELECT ... FROM book_copy WHERE barcode = ? FOR NO KEY UPDATE
 DB --> CatSvc : copy row, locked until the end
 CatSvc --> Svc : BookCopy
@@ -45,14 +48,16 @@ else active loan found
   AccSvc --> Svc : UserAccount (who took it back, NFR-09)
   Svc -> Svc : loan.close(today, librarian)\nstatus = RETURNED
   Svc -> Svc : copy.returnToShelf()\nstatus = AVAILABLE
-  note over Svc, LoanRepo
-    Added later at this point:
-    v0.6.0 a waiting reservation makes the copy ON_HOLD (FR-23)
-    v0.7.0 a late return creates a fine (FR-27)
-  end note
-  Svc -> DB : UPDATE loan ...\nUPDATE book_copy SET status = 'AVAILABLE'
+  Svc -> ResSvc : holdForNext(copy) (FR-23, v0.6.0)
+  alt somebody is waiting for the title
+    ResSvc -> ResSvc : copy.hold(), status = ON_HOLD\nreservation.makeReady(copy, now, now + 3 days)
+  else nobody is waiting
+    note over ResSvc : the copy stays AVAILABLE
+  end
+  note over Svc, LoanRepo : v0.7.0: a late return creates a fine (FR-27, seq-fine-return)
+  Svc -> DB : UPDATE loan ...\nUPDATE book_copy ...\nUPDATE reservation ... (if held)
   Svc --> Ctrl : Loan
-  Ctrl --> Browser : redirect to the return page\n+ "Returned <title> from <member>",\nand "N days late" if it was late
+  Ctrl --> Browser : redirect to the return page\n+ "Returned <title> from <member>",\nand "N days late" if it was late\n+ "Keep it for <member>" if held
 end
 deactivate Svc
 deactivate Ctrl

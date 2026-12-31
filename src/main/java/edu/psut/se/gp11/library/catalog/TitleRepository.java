@@ -3,14 +3,22 @@ package edu.psut.se.gp11.library.catalog;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface TitleRepository extends JpaRepository<Title, Long> {
 
     Optional<Title> findByIsbn(String isbn);
+
+    /** The row stays locked until the transaction ends, so the queue of a title changes one step at a time (NFR-03). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Title t WHERE t.id = :id")
+    Optional<Title> lockById(@Param("id") Long id);
 
     /** Loads the title with everything the details page shows, in one query. */
     @EntityGraph(attributePaths = {"category", "authors", "copies"})

@@ -1,0 +1,38 @@
+@startuml activity-reservation
+' Swimlane activity - reserve, return, hold, collect (FR-22 to FR-26) - v0.6.0
+skinparam shadowing false
+title Activity - From reservation to collection (FR-22 to FR-26)
+|Member|
+start
+:Open a title without an available copy;
+:Choose "Reserve";
+|System|
+if (BR-07 and BR-09 allow it?) then (no)
+  :Show the reason;
+  stop
+else (yes)
+endif
+:Save the reservation as WAITING;
+|Librarian|
+:Take back a copy of the title;
+|System|
+repeat
+  :Hold the copy for the first WAITING member
+  (copy ON_HOLD, reservation READY for 3 days);
+  |Librarian|
+  :Keep the copy at the desk;
+  |Member|
+  if (Collects the copy in time?) then (yes)
+    |Librarian|
+    :Check out the copy to this member;
+    |System|
+    :Reservation FULFILLED, copy ON_LOAN;
+    stop
+  else (no, or cancels)
+  endif
+  |System|
+  :Reservation EXPIRED or CANCELLED;
+repeat while (Another member is waiting?) is (yes) not (no)
+:Copy AVAILABLE;
+stop
+@enduml

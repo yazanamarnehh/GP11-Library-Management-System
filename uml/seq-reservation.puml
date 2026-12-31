@@ -1,81 +1,62 @@
-
 @startuml seq-reservation
-title GP11 Library Management System - Create Reservation (v0.6.0)
-
+' Sequence diagram - Reserve and cancel (FR-22, FR-25) - v0.6.0
+skinparam shadowing false
 autonumber
+title Sequence - Reserve a title and cancel a reservation (FR-22, FR-25)
 
 actor Member
-boundary ReservationController
-control ReservationService
-entity MemberService
-entity TitleRepository
-entity BookCopyRepository
-entity LoanRepository
-entity ReservationRepository
-database PostgreSQL
+participant "ReservationController" as Ctrl <<controller>>
+participant "ReservationService" as Svc <<service>>
+participant "MemberService" as MemSvc <<service>>
+participant "CatalogService" as CatSvc <<service>>
+participant "ReservationRepository" as Repo <<repository>>
+database "PostgreSQL" as DB
 
-Member -> ReservationController : reserve(titleId)
-ReservationController -> ReservationService : reserve(titleId, accountId)
-
-ReservationService -> MemberService : get eligible member
-MemberService --> ReservationService : Member
-
-ReservationService -> TitleRepository : find active title(titleId)
-TitleRepository --> ReservationService : Title
-
-ReservationService -> BookCopyRepository : check AVAILABLE copies
-BookCopyRepository --> ReservationService : availability
-
-alt AVAILABLE copy exists
-    ReservationService --> ReservationController : reject reservation
-    ReservationController --> Member : Show reason
-else No AVAILABLE copy
-    ReservationService -> LoanRepository : check member active loan for title
-    LoanRepository --> ReservationService : loan exists?
-
-    alt Member already has active loan
-        ReservationService --> ReservationController : reject reservation
-        ReservationController --> Member : Show reason
-    else No active loan
-        ReservationService -> ReservationRepository : check active reservation
-        ReservationRepository --> ReservationService : existing reservation?
-
-        alt WAITING or READY reservation exists
-            ReservationService --> ReservationController : reject duplicate
-            ReservationController --> Member : Show reason
-        else No active reservation
-            ReservationService -> ReservationRepository : count member active reservations
-            ReservationRepository --> ReservationService : count
-
-            alt Count >= 3
-                ReservationService --> ReservationController : reject reservation limit
-                ReservationController --> Member : Show reason
-            else Count < 3
-                ReservationService -> ReservationRepository : save WAITING reservation
-                ReservationRepository -> PostgreSQL : INSERT reservation
-                PostgreSQL --> ReservationRepository : reservation saved
-                ReservationRepository --> ReservationService : Reservation
-                ReservationService --> ReservationController : reservation created
-                ReservationController --> Member : Show confirmation and queue position
-            end
-        end
-    end
+== Reserve (FR-22) ==
+Member -> Ctrl : POST /member/titles/{titleId}/reserve
+Ctrl -> Svc : reserve(titleId, accountId)
+note right of Svc : @Transactional\naccountId comes from the login
+Svc -> MemSvc : lockMemberByAccount(accountId)
+MemSvc -> DB : SELECT member ... FOR NO KEY UPDATE
+Svc -> MemSvc : requireEligible(member, today) - BR-07
+Svc -> CatSvc : lockTitle(titleId)
+CatSvc -> DB : SELECT title ... FOR NO KEY UPDATE
+note over Svc, Repo
+  BR-09, checked after both locks: title is active, not reserved already,
+  not on loan to this member, no AVAILABLE copy, fewer than 3 active reservations
+end note
+Svc -> Repo : hasActive, hasTitleOnLoan, countActive
+Svc -> CatSvc : hasAvailableCopy(titleId)
+alt a check failed
+  Svc --> Ctrl : exception with the reason
+  Ctrl --> Member : title page + reason
+else allowed
+  Svc -> Repo : save(new Reservation) - status WAITING
+  Repo -> DB : INSERT reservation
+  Ctrl --> Member : My reservations, with the place in the queue
 end
 
-@enduml
-note over ReservationService, PostgreSQL
-  Reservation creation runs in one transaction.
+== Cancel (FR-25) ==
+Member -> Ctrl : POST /member/reservations/{id}/cancel
+Ctrl -> Svc : cancelOwn(reservationId, accountId)
+Svc -> CatSvc : lockTitle(titleId)
+opt a copy is held
+  Svc -> CatSvc : lockCopy(barcode)
+end
+Svc -> Repo : findById(reservationId), read after the locks
+alt reservation of another member
+  Svc --> Ctrl : AccessDeniedException (403)
+else own reservation
+  Svc -> Svc : reservation.cancel() - status CANCELLED
+  opt it was READY
+    Svc -> Svc : copy.releaseHold(), holdForNext(copy)
+    note right : next member READY,\nor copy AVAILABLE
+  end
+  Ctrl --> Member : "Reservation cancelled"
+end
 
-  Lock order:
-  1. Lock Member before checking the
-     maximum active reservation count.
-  2. Lock Title before checking copy
-     availability and creating reservation.
-
-  FIFO queue ordering:
-  ORDER BY created_at, id.
-
-  Database constraint:
-  Only one active reservation per
-  member and title (WAITING or READY).
+note over Member, DB
+  Lock order everywhere: member, title, copy. Everybody who changes the queue of a title locks the title first (NFR-03).
+  Queue order: created_at, id. The index uq_reservation_active_member_title refuses a second active reservation.
 end note
+@enduml

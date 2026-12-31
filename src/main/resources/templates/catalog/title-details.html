@@ -56,6 +56,12 @@
         </tbody>
     </table>
 
+    <form th:if="${title.active and title.availableCopyCount() == 0}" sec:authorize="hasRole('MEMBER')" method="post"
+          th:action="@{/member/titles/{id}/reserve(id=${title.id})}">
+        <p>No copy is available now. You can reserve this title.</p>
+        <button type="submit">Reserve</button>
+    </form>
+
     <!-- Librarian actions -->
     <section th:if="${title.active}" sec:authorize="hasRole('LIBRARIAN')">
         <h2>Add copy</h2>
