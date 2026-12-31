@@ -70,6 +70,24 @@ public class BookCopy {
         status = CopyStatus.ON_LOAN;
     }
 
+    /** Return (FR-17): the copy can be lent again. */
+    public void returnToShelf() {
+        requireOnLoan();
+        status = CopyStatus.AVAILABLE;
+    }
+
+    /** The borrowed copy is lost (FR-20). A copy that is not on loan is set to LOST with changeStatus instead. */
+    public void markLost() {
+        requireOnLoan();
+        status = CopyStatus.LOST;
+    }
+
+    private void requireOnLoan() {
+        if (status != CopyStatus.ON_LOAN) {
+            throw new CatalogRuleException("Copy is not on loan");
+        }
+    }
+
     public Long getId() {
         return id;
     }

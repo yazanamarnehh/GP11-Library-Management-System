@@ -28,7 +28,7 @@ alt record a payment
   Ctrl -> Svc : recordPayment(fineId, amount, librarianId)
   activate Svc
   Svc -> FineRepo : lockById(fineId)
-  FineRepo -> DB : SELECT ... FROM fine ... FOR UPDATE
+  FineRepo -> DB : SELECT ... FROM fine ... FOR NO KEY UPDATE
   FineRepo --> Svc : Fine
   Svc -> Fine : applyPayment(amount, librarian)
   Fine -> Fine : check: UNPAID, amount > 0,\namount <= outstanding()

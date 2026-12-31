@@ -16,6 +16,8 @@
         <!-- Only for convenience: SecurityConfig is what refuses the other roles -->
         <th:block sec:authorize="hasRole('LIBRARIAN')">
             <a th:href="@{/librarian/checkout}">Check out</a>
+            <a th:href="@{/librarian/return}">Return</a>
+            <a th:href="@{/librarian/overdue}">Overdue</a>
             <a th:href="@{/librarian/titles/new}">Add title</a>
             <a th:href="@{/librarian/members}">Members</a>
         </th:block>
