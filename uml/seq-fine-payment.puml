@@ -15,6 +15,9 @@ box "fine package" #FFF8E7
   participant "FineRepository" as FineRepo <<repository>>
   participant "Fine" as Fine <<entity>>
 end box
+box "security package" #EEF3FA
+  participant "UserAccountService" as AccSvc <<service>>
+end box
 database "PostgreSQL" as DB
 
 Librarian -> Browser : open a member's fines
@@ -30,6 +33,8 @@ alt record a payment
   Svc -> FineRepo : lockById(fineId)
   FineRepo -> DB : SELECT ... FROM fine ... FOR NO KEY UPDATE
   FineRepo --> Svc : Fine
+  Svc -> AccSvc : getAccount(librarianId)
+  AccSvc --> Svc : UserAccount (librarian)
   Svc -> Fine : applyPayment(amount, librarian)
   Fine -> Fine : check: UNPAID, amount > 0,\namount <= outstanding()
   Fine -> Fine : add a Payment;\nif outstanding() = 0, status = PAID
@@ -42,6 +47,8 @@ else waive the fine
   activate Svc
   Svc -> FineRepo : lockById(fineId)
   FineRepo --> Svc : Fine
+  Svc -> AccSvc : getAccount(librarianId)
+  AccSvc --> Svc : UserAccount (librarian)
   Svc -> Fine : waive(reason, librarian)
   Fine -> Fine : check: UNPAID, reason not empty;\nstatus = WAIVED, who and when stored
   Svc --> Ctrl : saved

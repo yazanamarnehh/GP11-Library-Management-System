@@ -32,7 +32,6 @@ public class CirculationController {
 
     private final LoanService loanService;
     private final MemberService memberService;
-
     private final FineService fineService;
 
     public CirculationController(LoanService loanService, MemberService memberService, FineService fineService) {

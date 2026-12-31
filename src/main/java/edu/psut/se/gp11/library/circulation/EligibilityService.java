@@ -18,7 +18,6 @@ public class EligibilityService {
 
     private final MemberService memberService;
     private final LoanRepository loanRepository;
-
     private final FineService fineService;
 
     public EligibilityService(MemberService memberService, LoanRepository loanRepository, FineService fineService) {

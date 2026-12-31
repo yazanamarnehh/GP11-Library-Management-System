@@ -10,6 +10,7 @@ title Sequence - fine on a late return and on a lost copy (UC-25, UC-26)
 
 actor Librarian
 box "circulation package" #F5F5F5
+  participant "CirculationController" as Ctrl <<controller>>
   participant "LoanService" as Svc <<service>>
 end box
 box "fine package" #FFF8E7
@@ -22,7 +23,8 @@ end box
 database "PostgreSQL" as DB
 
 alt return a copy (UC-15)
-  Librarian -> Svc : returnCopy(barcode, librarianId)
+  Librarian -> Ctrl : POST /librarian/return
+  Ctrl -> Svc : returnCopy(barcode, librarianId)
   activate Svc
   note right of Svc : @Transactional: the return\nand the fine are saved together
   Svc -> Svc : lock the copy, close the loan (v0.4.0)
@@ -35,15 +37,19 @@ alt return a copy (UC-15)
   alt amount is more than 0
     FineSvc -> FineRepo : save(new Fine(OVERDUE, amount, UNPAID))
     FineRepo -> DB : INSERT INTO fine
-    FineSvc --> Svc : the fine
   else returned on time
-    FineSvc --> Svc : no fine
+    FineSvc -> FineSvc : no fine
   end
+  FineSvc --> Svc
   deactivate FineSvc
-  Svc --> Librarian : "Returned <title>" + the fine, if any
+  Svc --> Ctrl : Loan
   deactivate Svc
+  Ctrl -> FineSvc : getFineOfLoan(loanId)
+  FineSvc --> Ctrl : the fine, if any
+  Ctrl --> Librarian : "Returned <title>" + the fine, if any
 else mark a loan lost (UC-18)
-  Librarian -> Svc : markLost(loanId, librarianId)
+  Librarian -> Ctrl : POST /librarian/loans/{loanId}/lost
+  Ctrl -> Svc : markLost(loanId, librarianId)
   activate Svc
   Svc -> Svc : lock the copy, mark the loan lost (v0.4.0)
   Svc -> FineSvc : createLostFine(loan, librarian)
@@ -54,10 +60,13 @@ else mark a loan lost (UC-18)
     No late days are added.
   end note
   FineRepo -> DB : INSERT INTO fine
-  FineSvc --> Svc : the fine
+  FineSvc --> Svc
   deactivate FineSvc
-  Svc --> Librarian : "Marked lost" + the fine
+  Svc --> Ctrl : Loan
   deactivate Svc
+  Ctrl -> FineSvc : getFineOfLoan(loanId)
+  FineSvc --> Ctrl : the fine, if any
+  Ctrl --> Librarian : "<title> marked as lost" + the fine
 end
 
 note over Librarian, DB

@@ -205,6 +205,18 @@ class FineIntegrationTest {
                 .andExpect(content().string(containsString("/librarian/fines/" + fineId + "/waive")));
     }
 
+    /** The fine is loaded together with its payments: that must not list or count it once per payment. */
+    @Test
+    void severalPaymentsDoNotRepeatTheFineOrChangeTheBalance() throws Exception {
+        Long fineId = lateFine(lina, "B-1", 8);
+        pay(fineId, "0.5");
+        pay(fineId, "0.25");
+        saveAndClear();
+
+        assertThat(fineService.getFines(lina.getId())).hasSize(1);
+        myFines(lina).andExpect(content().string(containsString("Outstanding balance: 1.250 JOD")));
+    }
+
     // ---------- Helpers ----------
 
     /** @return the loan id */

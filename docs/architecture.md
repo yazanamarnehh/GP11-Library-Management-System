@@ -224,7 +224,8 @@ the due date.
 Services call each other only in the directions shown in the component diagram:
 `circulation` → `catalog` (copy status), `member` (`BR-07`), `security` (who lent the copy, `NFR-09`), `reservation` (allocate a hold on
 return, `FR-23`), `fine` (overdue/lost fines, unpaid total) and `config` (policy); `reservation` → `member`
-(`BR-07`), `notification` (hold-ready notice) and `config`; `fine` → `config`; `member` → `security` (creates the `MEMBER`
+(`BR-07`), `notification` (hold-ready notice) and `config`; `fine` → `config`, `member` (the logged-in
+member, `FR-30`) and `security` (who paid or waived, `NFR-09`); `member` → `security` (creates the `MEMBER`
 account, `FR-07`). Hold allocation is a reservation responsibility; `notification` never decides
 business outcomes, it only records and shows messages.
 
