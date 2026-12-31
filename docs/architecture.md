@@ -266,3 +266,4 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | The outstanding amount is calculated from the payments, not stored | One value cannot disagree with the payments | erd, class-domain |
 | 2026-12-31 | A payment or waiver locks the fine row | Two librarians cannot together take more than is owed | seq-fine-payment |
 | 2026-12-31 | `fine` refers to the `Loan` entity although `circulation` calls `FineService` | The class diagram links a fine to its loan; no two services call each other | component, class-domain |
+| 2026-12-31 | When a lost copy turns up, the librarian waives its fine by hand; a paid fine is not refunded | Decided by Bashar Makahleh. Waiving already exists, so no new requirement is needed | seq-fine-payment, state-fine |

@@ -609,6 +609,8 @@ Renewing does not add a loan, so BR-02 is not checked there. The numbers 5 and 5
 - E1. **Waive fine:** the librarian enters a reason (at most 255 characters) and chooses "Waive". The fine
   becomes `WAIVED`, storing who, when and why. Without a reason: "A waiver needs a reason". Payments already
   made stay recorded.
+- E2. **A lost copy turns up:** the librarian waives its `LOST` fine with a reason such as "Book found". The
+  system does not cancel it automatically. A fine that is already `PAID` stays paid: there are no refunds.
 
 ---
 
