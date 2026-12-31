@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Shared by "My loans" and a member's loans. showLibrarian adds who lent the copy and when (NFR-09). -->
+<!-- Shared by "My loans" and a member's loans. showLibrarian adds who lent the copy and when (NFR-09), and
+     the "Mark as lost" button (FR-20). -->
 <table th:fragment="table(loans, today, showLibrarian)">
     <thead>
     <tr>
@@ -11,6 +12,7 @@
         <th>Due date</th>
         <th>Days remaining</th>
         <th th:if="${showLibrarian}">Checked out by</th>
+        <th th:if="${showLibrarian}">Action</th>
     </tr>
     </thead>
     <tbody>
@@ -24,8 +26,17 @@
         <td th:if="${days < 0}"><strong class="late" th:text="${-days} + (${days == -1} ? ' day' : ' days') + ' overdue'"></strong></td>
         <td th:if="${showLibrarian}"
             th:text="${loan.checkedOutBy.email} + ', ' + ${#temporals.format(loan.checkedOutAt, 'yyyy-MM-dd HH:mm')}"></td>
+        <td th:if="${showLibrarian}"><form th:replace="~{:: lostButton(${loan}, ${loan.member.id})}"></form></td>
     </tr>
     </tbody>
 </table>
+
+<!-- memberId: the member's page to go back to, or null to go back to the overdue list -->
+<form th:fragment="lostButton(loan, memberId)" class="inline" method="post"
+      th:action="@{/librarian/loans/{id}/lost(id=${loan.id})}"
+      onsubmit="return confirm('Mark this copy as lost? The loan is closed and cannot be opened again.')">
+    <input type="hidden" name="memberId" th:if="${memberId != null}" th:value="${memberId}">
+    <button class="danger" type="submit">Mark as lost</button>
+</form>
 </body>
 </html>

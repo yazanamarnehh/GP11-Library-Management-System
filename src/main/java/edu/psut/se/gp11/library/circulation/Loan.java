@@ -19,8 +19,8 @@ import edu.psut.se.gp11.library.member.Member;
 import edu.psut.se.gp11.library.security.UserAccount;
 
 /**
- * One copy lent to one member (FR-13, FR-14). The table also has columns for returns (v0.4.0) and renewals
- * (v0.5.0), which are added to this class in those versions.
+ * One copy lent to one member (FR-13, FR-14), until it is returned (FR-17) or lost (FR-20). The table also has
+ * columns for renewals, which are added to this class in v0.5.0.
  */
 @Entity
 public class Loan {
@@ -41,6 +41,9 @@ public class Loan {
 
     private LocalDate dueDate;
 
+    /** Empty until the copy is returned, and for a lost copy. */
+    private LocalDate returnDate;
+
     @Enumerated(EnumType.STRING)
     private LoanStatus status;
 
@@ -50,6 +53,13 @@ public class Loan {
     private UserAccount checkedOutBy;
 
     private LocalDateTime checkedOutAt;
+
+    /** Who closed the loan and when, also when the copy is lost (NFR-09). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "returned_by")
+    private UserAccount returnedBy;
+
+    private LocalDateTime returnedAt;
 
     protected Loan() {
         // required by JPA
@@ -68,6 +78,31 @@ public class Loan {
     /** 0 on the due date, and negative when the loan is late (FR-15). */
     public int daysRemaining(LocalDate today) {
         return (int) ChronoUnit.DAYS.between(today, dueDate);
+    }
+
+    /** Late from the day after the due date. Uses the date, so it is right before the daily check has run too. */
+    public boolean isOverdue(LocalDate today) {
+        return today.isAfter(dueDate);
+    }
+
+    /** 0 when the loan is not late (FR-17, FR-19). */
+    public int daysOverdue(LocalDate today) {
+        return isOverdue(today) ? -daysRemaining(today) : 0;
+    }
+
+    /** FR-17 */
+    public void close(LocalDate returnDate, UserAccount returnedBy) {
+        this.status = LoanStatus.RETURNED;
+        this.returnDate = returnDate;
+        this.returnedBy = returnedBy;
+        this.returnedAt = LocalDateTime.now();
+    }
+
+    /** FR-20: there is no return date, because the copy never came back. */
+    public void markLost(UserAccount markedBy) {
+        this.status = LoanStatus.LOST;
+        this.returnedBy = markedBy;
+        this.returnedAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -90,6 +125,10 @@ public class Loan {
         return dueDate;
     }
 
+    public LocalDate getReturnDate() {
+        return returnDate;
+    }
+
     public LoanStatus getStatus() {
         return status;
     }
@@ -100,5 +139,13 @@ public class Loan {
 
     public LocalDateTime getCheckedOutAt() {
         return checkedOutAt;
+    }
+
+    public UserAccount getReturnedBy() {
+        return returnedBy;
+    }
+
+    public LocalDateTime getReturnedAt() {
+        return returnedAt;
     }
 }

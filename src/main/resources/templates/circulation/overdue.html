@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Overdue loans')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>Overdue loans</h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <p>The system checks for overdue loans every day at 00:05 and when it starts.</p>
+    <form class="inline" method="post" th:action="@{/librarian/overdue/check}">
+        <button type="submit">Check now</button>
+    </form>
+    <p th:if="${loans.isEmpty()}">No overdue loans</p>
+    <table th:unless="${loans.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Member</th>
+            <th>Phone</th>
+            <th>Title</th>
+            <th>Barcode</th>
+            <th>Due date</th>
+            <th>Days overdue</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="loan : ${loans}">
+            <td><a th:href="@{/librarian/members/{id}/loans(id=${loan.member.id})}"
+                   th:text="${loan.member.fullName} + ' (' + ${loan.member.memberNumber} + ')'"></a></td>
+            <td th:text="${loan.member.phone}"></td>
+            <td th:text="${loan.copy.title.title}"></td>
+            <td th:text="${loan.copy.barcode}"></td>
+            <td th:text="${loan.dueDate}"></td>
+            <td><strong class="late" th:text="${loan.daysOverdue(today)}"></strong></td>
+            <td><form th:replace="~{circulation/loan-table :: lostButton(${loan}, null)}"></form></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

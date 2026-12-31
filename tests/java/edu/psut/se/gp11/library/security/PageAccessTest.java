@@ -50,6 +50,8 @@ class PageAccessTest {
             "LIBRARIAN, /librarian/members, 200",
             "LIBRARIAN, /librarian/titles/new, 200",
             "LIBRARIAN, /librarian/checkout, 200",
+            "LIBRARIAN, /librarian/return, 200",
+            "LIBRARIAN, /librarian/overdue, 200",
             "LIBRARIAN, /admin/accounts, 403",
             "LIBRARIAN, /member/loans, 403",
             "ADMIN, /admin/accounts, 200",
@@ -61,6 +63,9 @@ class PageAccessTest {
             "MEMBER, /librarian/titles/new, 403",
             "MEMBER, /librarian/checkout, 403",
             "MEMBER, /librarian/members/1/loans, 403",
+            "MEMBER, /librarian/return, 403",
+            "MEMBER, /librarian/overdue, 403",
+            "ADMIN, /librarian/overdue, 403",
             "MEMBER, /admin/accounts, 403",
             "MEMBER, /account/password, 200",
             "ADMIN, /not-in-the-table, 403"})
@@ -75,6 +80,8 @@ class PageAccessTest {
             "MEMBER, /librarian/titles/1/copies", "MEMBER, /librarian/members",
             "MEMBER, /librarian/members/1/suspend", "MEMBER, /admin/accounts",
             "MEMBER, /librarian/checkout", "ADMIN, /librarian/checkout",
+            "MEMBER, /librarian/return", "ADMIN, /librarian/return",
+            "MEMBER, /librarian/overdue/check", "MEMBER, /librarian/loans/1/lost",
             "ADMIN, /librarian/members/1/suspend", "LIBRARIAN, /admin/accounts",
             "LIBRARIAN, /admin/accounts/1/disable"})
     void otherRolesCannotSendForms(String role, String address) throws Exception {

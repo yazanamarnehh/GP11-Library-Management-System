@@ -16,7 +16,7 @@ import edu.psut.se.gp11.library.member.MemberService;
 import edu.psut.se.gp11.library.security.UserAccount;
 import edu.psut.se.gp11.library.security.UserAccountService;
 
-/** Borrowing use cases UC-11, UC-13 and UC-14 (FR-13 to FR-16). */
+/** Borrowing, return and overdue use cases UC-11 and UC-13 to UC-18 (FR-13 to FR-20). */
 @Service
 @Transactional(readOnly = true)
 public class LoanService {
@@ -62,6 +62,51 @@ public class LoanService {
             // Second protection: the index uq_loan_active_copy refuses another active loan of the same copy.
             throw new LoanRuleException("Copy is not available for loan");
         }
+    }
+
+    /**
+     * FR-17, see uml/seq-return.puml. The member's rules are not checked: a suspended member must be able to return.
+     * The locked copy makes a second return at the same moment wait, and then find no active loan (NFR-03).
+     */
+    @Transactional
+    public Loan returnCopy(String barcode, Long librarianId) {
+        BookCopy copy = catalogService.lockCopy(barcode);
+        Loan loan = loanRepository.findActiveLoanOfCopy(copy.getId())
+                .orElseThrow(() -> new LoanRuleException("This copy is not on loan"));
+        loan.close(LocalDate.now(), userAccountService.getAccount(librarianId));
+        copy.returnToShelf();
+        return loan;
+    }
+
+    /**
+     * FR-20, see uml/seq-mark-lost.puml. The page with the button may be old: the copy may have been returned and
+     * lent to someone else since then. So the loan must still be the active loan of its copy.
+     */
+    @Transactional
+    public Loan markLost(Long loanId, Long librarianId) {
+        String barcode = loanRepository.findBarcodeOfLoan(loanId).orElseThrow(LoanNotFoundException::new);
+        BookCopy copy = catalogService.lockCopy(barcode);
+        Loan loan = loanRepository.findActiveLoanOfCopy(copy.getId())
+                .filter(activeLoan -> activeLoan.getId().equals(loanId))
+                .orElseThrow(() -> new LoanRuleException("This loan is already closed"));
+        loan.markLost(userAccountService.getAccount(librarianId));
+        copy.markLost();
+        return loan;
+    }
+
+    /**
+     * FR-18, see uml/seq-overdue-job.puml. A loan due today is still on time. Running it again changes nothing.
+     *
+     * @return how many loans became OVERDUE
+     */
+    @Transactional
+    public int markOverdueLoans() {
+        return loanRepository.markOverdue(LocalDate.now());
+    }
+
+    /** FR-19: the loans with status OVERDUE, the longest overdue first. */
+    public List<Loan> getOverdueLoans() {
+        return loanRepository.findOverdueLoans();
     }
 
     /** FR-16: the active loans of a member, the earliest due date first. */
