@@ -133,6 +133,9 @@ principal tagged versions and what each introduced; contributions (responsibilit
 | Individual commit assessment | 20% |
 | Discussions and individual oral examinations | 50% |
 
+**Update (December 2026):** Project Assessment 2 asks for the repository (shared with the TA), a demonstration video of
+less than 5 minutes and a 15-minute group presentation with slides as PDF. The PDF report above was dropped.
+
 Oral exam 1: 22 Nov – 3 Dec 2026. Oral exam 2 (final, v1.0.0 demo from the PDF report): 3 – 14 Jan 2027.
 
 ## 10. Increment acceptance criteria

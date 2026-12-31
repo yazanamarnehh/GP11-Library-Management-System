@@ -7,6 +7,7 @@ Design checkpoint **v0.1.0-design**, Task D. Diagrams (editable sources in `uml/
 | Domain class diagram | [class-domain.puml](../uml/class-domain.puml) · [PNG](../uml/rendered/class-domain.png) | Principal domain classes, enums, associations, multiplicities |
 | ERD | [erd.puml](../uml/erd.puml) · [PNG](../uml/rendered/erd.png) | PostgreSQL tables, keys, unique constraints, audit columns |
 | BookCopy state diagram | [state-book-copy.puml](../uml/state-book-copy.puml) · [PNG](../uml/rendered/state-book-copy.png) | Lifecycle of a copy (`CopyStatus`) |
+| Loan state diagram | [state-loan.puml](../uml/state-loan.puml) · [PNG](../uml/rendered/state-loan.png) | Lifecycle of a loan (`LoanStatus`), added in v0.3.0-design |
 
 Class and status names follow the glossary in [project_description.md](project_description.md#6-glossary-shared-vocabulary--use-these-exact-names-in-uml-and-code).
 Classes are grouped by the feature packages decided in [architecture.md](architecture.md):
@@ -27,7 +28,7 @@ Classes are grouped by the feature packages decided in [architecture.md](archite
 | `Fine` | fine | Amount owed for an overdue or lost copy; `outstanding()` = amount − payments (0 if waived). | FR-27–FR-30, BR-04, BR-05, BR-08 |
 | `Payment` | fine | Simulated payment record for a fine (may be partial). | FR-29, FR-30 |
 | `Notification` | notification | Simulated message to a member. | FR-31 |
-| `LendingPolicy` | config | Value object holding BR-01–BR-06 and BR-10 values; passed into `Loan.renew`, `Reservation.markReady`, fine calculation. | FR-14, FR-21, FR-34 |
+| `LendingPolicy` | config | Value object holding BR-01–BR-06 and BR-10 values; passed into `Loan.renew`, `Reservation.makeReady`, fine calculation. | FR-14, FR-21, FR-34 |
 
 Enums: `CopyStatus`, `Role`, `LoanStatus`, `ReservationStatus`, `FineStatus` (all values exactly as in the glossary), plus two
 additions that the glossary does not define: `FineType` (`OVERDUE`, `LOST`) and `NotificationType` (`DUE_SOON`, `OVERDUE`, `HOLD_READY`).
@@ -62,12 +63,13 @@ additions that the glossary does not define: `FineType` (`OVERDUE`, `LOST`) and 
    the payments; the status becomes `PAID` when it reaches zero. BR-05 sums `outstanding()` of `UNPAID` fines.
 5. **Renewal audit is kept on the loan** (`last_renewed_by`, `last_renewed_at`, `renewal_count`) instead of a separate `Renewal` class,
    to keep the class list of this increment small. If a full renewal history is needed later (reports), a `Renewal` table can be added in a later design increment.
-6. **`LendingPolicy` is a value object, stored as a one-row table `lending_policy`.** Defaults come from the `library.policy.*`
-   configuration (see architecture decisions); the administrator can update them (FR-34). *Review point for the team: this slightly extends the
-   "stored as configuration" decision in `architecture.md`.*
+6. **`LendingPolicy` is a value object, stored as a one-row table `lending_policy`.** The V4 migration inserts the starting values
+   (decision of 2026-12-31 in `architecture.md`); the administrator can update them (FR-34).
 7. **One active reservation per member and title** (partial unique index on `reservation`). This is not stated in BR-09 explicitly; it avoids a member holding two queue places for the same title.
 8. **Money uses `numeric(8,3)` / `BigDecimal`** because BR-04 is 0.250 JOD per day (three decimals, JOD has 1000 fils).
-9. **Fields named `read` / `status` / `type`** are stored as `is_read`, `status`, `fine_type`, `notification_type` to avoid SQL reserved words.
+9. **`returned_by` and `returned_at` mean "who closed the loan, and when"** (NFR-09), for `RETURNED` and `LOST`. `return_date` is
+   set only for `RETURNED`, because a lost copy never came back (FR-17, FR-20).
+10. **Fields named `read` / `status` / `type`** are stored as `is_read`, `status`, `fine_type`, `notification_type` to avoid SQL reserved words.
 
 ## 4. Class diagram ↔ ERD consistency
 
@@ -94,9 +96,9 @@ Enums are stored as `varchar` columns (`status`, `role`, `fine_type`, `notificat
 |---|---|---|---|---|
 | — | `AVAILABLE` | Add copy | FR-03 | Unique barcode |
 | `AVAILABLE` | `ON_LOAN` | Checkout | FR-13, FR-14 | Member eligible (BR-02, BR-05, BR-07); creates `Loan` |
-| `ON_LOAN` | `AVAILABLE` | Return, no reservation waiting | FR-17 | Loan → `RETURNED`; overdue fine if late (FR-27) |
+| `ON_LOAN` | `AVAILABLE` | Return, no reservation waiting | FR-17 | `BookCopy.returnToShelf()`; loan → `RETURNED`; overdue fine if late (FR-27) |
 | `ON_LOAN` | `ON_HOLD` | Return, reservation waiting | FR-17, FR-23 | First `WAITING` reservation → `READY`, member notified |
-| `ON_LOAN` | `LOST` | Mark lost | FR-20 | Loan → `LOST`; fine = replacement price (FR-28) |
+| `ON_LOAN` | `LOST` | Mark lost | FR-20 | `BookCopy.markLost()`; loan → `LOST`; fine = replacement price (FR-28) |
 | `ON_HOLD` | `ON_LOAN` | Checkout to the `READY` reservation's member | FR-26 | Reservation → `FULFILLED` |
 | `ON_HOLD` | `ON_HOLD` | Hold expires, next `WAITING` reservation | FR-24 | Old reservation → `EXPIRED` (BR-06) |
 | `ON_HOLD` | `AVAILABLE` | Hold expires or is cancelled, queue empty | FR-24, FR-25 | |
@@ -105,3 +107,15 @@ Enums are stored as `varchar` columns (`status`, `role`, `fine_type`, `notificat
 
 FR-04 also allows changing between `DAMAGED`, `LOST` and `WITHDRAWN` directly; this is stated in a note on the diagram to keep it readable.
 FR-04 changes are refused in `ON_LOAN` and `ON_HOLD`, which matches the diagram (no librarian transition leaves those states except through circulation actions).
+
+## 6. Loan state transitions
+
+| From | To | Trigger | Requirement | Version |
+|---|---|---|---|---|
+| — | `ACTIVE` | Checkout | FR-13, FR-14 | v0.3.0 |
+| `ACTIVE` | `OVERDUE` | Daily job, due date has passed | FR-18 | v0.4.0 |
+| `ACTIVE` / `OVERDUE` | `RETURNED` | Return | FR-17 | v0.4.0 |
+| `ACTIVE` / `OVERDUE` | `LOST` | Mark lost | FR-20 | v0.4.0 |
+| `ACTIVE` / `OVERDUE` | `ACTIVE` | Renew, new due date | FR-21 | v0.5.0 |
+
+`RETURNED` and `LOST` are final. If a lost copy is found, the copy goes back to `AVAILABLE` (FR-04), but the loan stays `LOST`.

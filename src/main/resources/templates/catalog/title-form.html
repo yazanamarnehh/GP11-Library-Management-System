@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:with="heading=${titleId == null ? 'Add title' : 'Edit title'}">
+<head th:replace="~{layout :: head(${heading})}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1 th:text="${heading}"></h1>
+
+    <form method="post" th:object="${titleForm}"
+          th:action="${titleId == null} ? @{/librarian/titles} : @{/librarian/titles/{id}(id=${titleId})}">
+        <label for="isbn">ISBN (10 or 13 digits)</label>
+        <input id="isbn" type="text" th:field="*{isbn}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{isbn}"></p>
+        <p th:if="${existingTitleId}">
+            <a th:href="@{/catalog/titles/{id}(id=${existingTitleId})}">Open the existing title</a>
+        </p>
+
+        <label for="title">Title</label>
+        <input id="title" type="text" th:field="*{title}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{title}"></p>
+
+        <label for="authors">Authors (one per line)</label>
+        <textarea id="authors" rows="3" th:field="*{authors}" th:errorclass="invalid"></textarea>
+        <p class="field-error" th:errors="*{authors}"></p>
+        <p class="field-error" th:errors="*{authorNamesShortEnough}"></p>
+
+        <label for="publisher">Publisher</label>
+        <input id="publisher" type="text" th:field="*{publisher}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{publisher}"></p>
+
+        <label for="publicationYear">Publication year</label>
+        <input id="publicationYear" type="text" inputmode="numeric" th:field="*{publicationYear}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{publicationYear}"></p>
+
+        <label for="category">Category (choose one or type a new one)</label>
+        <input id="category" type="text" list="categories" th:field="*{category}" th:errorclass="invalid">
+        <datalist id="categories">
+            <option th:each="name : ${categories}" th:value="${name}"></option>
+        </datalist>
+        <p class="field-error" th:errors="*{category}"></p>
+
+        <label for="replacementPrice">Replacement price (JOD)</label>
+        <input id="replacementPrice" type="text" inputmode="decimal" th:field="*{replacementPrice}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{replacementPrice}"></p>
+
+        <label for="description">Description (optional)</label>
+        <textarea id="description" rows="4" th:field="*{description}"></textarea>
+
+        <button type="submit">Save</button>
+        <a th:href="${titleId == null} ? @{/catalog/search} : @{/catalog/titles/{id}(id=${titleId})}">Cancel</a>
+    </form>
+</main>
+</body>
+</html>

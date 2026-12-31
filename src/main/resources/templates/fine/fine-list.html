@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shared by "My fines" and a member's fines. showLibrarian adds who did what (NFR-09) and the forms to take a
+     payment or to waive the fine (FR-29). -->
+<th:block th:fragment="list(fines, balance, showLibrarian)">
+    <p><strong th:text="'Outstanding balance: ' + ${balance} + ' JOD'"></strong></p>
+    <p th:if="${fines.isEmpty()}" th:text="${showLibrarian} ? 'This member has no fines' : 'You have no fines'"></p>
+    <table th:unless="${fines.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Date</th>
+            <th>Title</th>
+            <th>Type</th>
+            <th>Amount (JOD)</th>
+            <th>Outstanding (JOD)</th>
+            <th>Status</th>
+            <th>Payments</th>
+            <th th:if="${showLibrarian}">Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="fine : ${fines}">
+            <td th:text="${#temporals.format(fine.createdAt, 'yyyy-MM-dd')}"></td>
+            <td th:text="${fine.loan.copy.title.title} + ' (' + ${fine.loan.copy.barcode} + ')'"></td>
+            <td th:text="${fine.fineType.name() == 'LOST'} ? 'Lost copy' : 'Overdue'"></td>
+            <td th:text="${fine.amount}"></td>
+            <td th:text="${fine.outstanding()}"></td>
+            <td>
+                <span th:text="${#strings.capitalize(#strings.toLowerCase(fine.status.name()))}"></span>
+                <div th:if="${fine.waiveReason != null}" th:text="${fine.waiveReason}
+                     + (${showLibrarian} ? ' (' + ${fine.waivedBy.email} + ')' : '')"></div>
+            </td>
+            <td>
+                <div th:each="payment : ${fine.payments}" th:text="${#temporals.format(payment.paidAt, 'yyyy-MM-dd')}
+                     + ': ' + ${payment.amount} + (${showLibrarian} ? ' (' + ${payment.recordedBy.email} + ')' : '')"></div>
+            </td>
+            <td th:if="${showLibrarian}">
+                <th:block th:if="${fine.status.name() == 'UNPAID'}">
+                    <form class="inline" method="post" th:action="@{/librarian/fines/{id}/payments(id=${fine.id})}">
+                        <input type="hidden" name="memberId" th:value="${fine.member.id}">
+                        <input name="amount" inputmode="decimal" aria-label="Amount received in JOD"
+                               placeholder="Amount">
+                        <button type="submit">Record payment</button>
+                    </form>
+                    <form class="inline" method="post" th:action="@{/librarian/fines/{id}/waive(id=${fine.id})}">
+                        <input type="hidden" name="memberId" th:value="${fine.member.id}">
+                        <input name="reason" maxlength="255" aria-label="Reason for waiving" placeholder="Reason">
+                        <button class="danger" type="submit">Waive</button>
+                    </form>
+                </th:block>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+</body>
+</html>

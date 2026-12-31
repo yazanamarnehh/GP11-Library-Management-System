@@ -1,5 +1,5 @@
 @startuml erd
-title GP11 Library Management System - ERD (PostgreSQL, v0.1.0-design)
+title GP11 Library Management System - ERD (PostgreSQL, v0.4.0-design)
 
 hide circle
 skinparam shadowing false
@@ -170,21 +170,54 @@ fine          ||--o{ payment      : "settled by"
 member        ||--o{ notification : receives
 user_account  |o--o{ lending_policy : "updated_by"
 
+note bottom of book_copy
+  Index on title_id (V2 migration): search counts
+  the available copies per title (NFR-02).
+end note
+
+note bottom of member
+  member_number: 'M-' + 6 digits from the
+  sequence member_number_seq (FR-07).
+  user_account.email is stored in lower case.
+end note
+
 note right of loan
   NFR-03: a copy has at most one active loan.
   Partial unique index:
   CREATE UNIQUE INDEX uq_loan_active_copy
     ON loan (copy_id)
     WHERE status IN ('ACTIVE','OVERDUE');
+  Index ix_loan_member_id on member_id: lists
+  and counts a member's loans (FR-15, FR-16, BR-02).
+  returned_by / returned_at: who closed the loan and
+  when, for RETURNED and LOST. return_date is set
+  only for RETURNED (FR-17, FR-20).
 end note
+
+note bottom of lending_policy
+  Exactly one row: CHECK (id = 1).
+  The V4 migration creates the table and
+  inserts the starting values (BR-01..BR-10).
+end note
+
 
 note right of reservation
   Partial unique index (one active
   reservation per member and title):
   UNIQUE (member_id, title_id)
     WHERE status IN ('WAITING','READY').
+
+  FIFO queue per title:
+  ORDER BY created_at, id.
+
   held_copy_id is set only while READY.
+
+  Active statuses: WAITING and READY.
+  BR-09: maximum 3 active reservations
+  per member.
+  BR-06: READY hold period is 3 days.
 end note
+
 
 note bottom of user_account
   Audit FKs checked_out_by, returned_by, last_renewed_by,

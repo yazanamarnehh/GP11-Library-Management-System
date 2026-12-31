@@ -1,0 +1,62 @@
+@startuml seq-reservation
+' Sequence diagram - Reserve and cancel (FR-22, FR-25) - v0.6.0
+skinparam shadowing false
+autonumber
+title Sequence - Reserve a title and cancel a reservation (FR-22, FR-25)
+
+actor Member
+participant "ReservationController" as Ctrl <<controller>>
+participant "ReservationService" as Svc <<service>>
+participant "MemberService" as MemSvc <<service>>
+participant "CatalogService" as CatSvc <<service>>
+participant "ReservationRepository" as Repo <<repository>>
+database "PostgreSQL" as DB
+
+== Reserve (FR-22) ==
+Member -> Ctrl : POST /member/titles/{titleId}/reserve
+Ctrl -> Svc : reserve(titleId, accountId)
+note right of Svc : @Transactional\naccountId comes from the login
+Svc -> MemSvc : lockMemberByAccount(accountId)
+MemSvc -> DB : SELECT member ... FOR NO KEY UPDATE
+Svc -> MemSvc : requireEligible(member, today) - BR-07
+Svc -> CatSvc : lockTitle(titleId)
+CatSvc -> DB : SELECT title ... FOR NO KEY UPDATE
+note over Svc, Repo
+  BR-09, checked after both locks: title is active, not reserved already,
+  not on loan to this member, no AVAILABLE copy, fewer than 3 active reservations
+end note
+Svc -> Repo : hasActive, hasTitleOnLoan, countActive
+Svc -> CatSvc : hasAvailableCopy(titleId)
+alt a check failed
+  Svc --> Ctrl : exception with the reason
+  Ctrl --> Member : title page + reason
+else allowed
+  Svc -> Repo : save(new Reservation) - status WAITING
+  Repo -> DB : INSERT reservation
+  Ctrl --> Member : My reservations, with the place in the queue
+end
+
+== Cancel (FR-25) ==
+Member -> Ctrl : POST /member/reservations/{id}/cancel
+Ctrl -> Svc : cancelOwn(reservationId, accountId)
+Svc -> CatSvc : lockTitle(titleId)
+opt a copy is held
+  Svc -> CatSvc : lockCopy(barcode)
+end
+Svc -> Repo : findById(reservationId), read after the locks
+alt reservation of another member
+  Svc --> Ctrl : AccessDeniedException (403)
+else own reservation
+  Svc -> Svc : reservation.cancel() - status CANCELLED
+  opt it was READY
+    Svc -> Svc : copy.releaseHold(), holdForNext(copy)
+    note right : next member READY,\nor copy AVAILABLE
+  end
+  Ctrl --> Member : "Reservation cancelled"
+end
+
+note over Member, DB
+  Lock order everywhere: member, title, copy. Everybody who changes the queue of a title locks the title first (NFR-03).
+  Queue order: created_at, id. The index uq_reservation_active_member_title refuses a second active reservation.
+end note
+@enduml

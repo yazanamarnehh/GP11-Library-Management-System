@@ -1,5 +1,5 @@
 @startuml class-domain
-title GP11 Library Management System - Domain Class Diagram (v0.1.0-design)
+title GP11 Library Management System - Domain Class Diagram (v0.7.0-design)
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -20,6 +20,7 @@ package "catalog" {
     - description : String
     - replacementPrice : BigDecimal
     - active : boolean
+    + update(...) : void
     + availableCopyCount() : int
     + canDeactivate() : boolean
     + deactivate() : void
@@ -42,6 +43,9 @@ package "catalog" {
     - status : CopyStatus
     + isAvailable() : boolean
     + changeStatus(newStatus : CopyStatus) : void
+    + checkOut() : void
+    + returnToShelf() : void
+    + markLost() : void
   }
 
   enum CopyStatus {
@@ -65,6 +69,7 @@ package "security" {
     + disable() : void
     + enable() : void
     + changePassword(newHash : String) : void
+    + changeEmail(newEmail : String) : void
   }
 
   enum Role {
@@ -82,6 +87,7 @@ package "member" {
     - phone : String
     - membershipExpiry : LocalDate
     - suspended : boolean
+    + update(fullName : String, phone : String) : void
     + isMembershipValid(today : LocalDate) : boolean
     + isEligibleToBorrow(today : LocalDate) : boolean
     + suspend() : void
@@ -101,12 +107,14 @@ package "circulation" {
     - checkedOutAt : LocalDateTime
     - returnedAt : LocalDateTime
     - lastRenewedAt : LocalDateTime
+    + daysRemaining(today : LocalDate) : int
     + isOverdue(today : LocalDate) : boolean
     + daysOverdue(today : LocalDate) : int
+    + isActive() : boolean
     + canRenew(policy : LendingPolicy) : boolean
-    + renew(policy : LendingPolicy) : void
-    + close(returnDate : LocalDate) : void
-    + markLost() : void
+    + renew(policy : LendingPolicy, today : LocalDate, renewedBy : UserAccount) : void
+    + close(returnDate : LocalDate, returnedBy : UserAccount) : void
+    + markLost(markedBy : UserAccount) : void
   }
 
   enum LoanStatus {
@@ -124,9 +132,8 @@ package "reservation" {
     - status : ReservationStatus
     - readyAt : LocalDateTime
     - holdExpiresAt : LocalDateTime
-    + queuePosition() : int
-    + markReady(copy : BookCopy, policy : LendingPolicy) : void
-    + fulfill() : void
+    + makeReady(copy : BookCopy, now : LocalDateTime, holdExpiresAt : LocalDateTime) : void
+    + fulfil() : void
     + cancel() : void
     + expire() : void
     + isHoldExpired(now : LocalDateTime) : boolean
@@ -151,8 +158,8 @@ package "fine" {
     - waiveReason : String
     - waivedAt : LocalDateTime
     + outstanding() : BigDecimal
-    + applyPayment(amount : BigDecimal) : void
-    + waive(reason : String) : void
+    + applyPayment(amount : BigDecimal, recordedBy : UserAccount) : void
+    + waive(reason : String, waivedBy : UserAccount) : void
   }
 
   class Payment {
@@ -202,6 +209,7 @@ package "config" {
     - maxActiveReservations : int = 3
     - dueSoonDays : int = 2
     + dueDateFrom(start : LocalDate) : LocalDate
+    + renewedDueDateFrom(renewalDate : LocalDate) : LocalDate
     + overdueFine(daysLate : int, cap : BigDecimal) : BigDecimal
   }
 }
@@ -249,6 +257,8 @@ note bottom of Loan
   Active loan = ACTIVE or OVERDUE.
   A copy has at most one active loan (NFR-03).
   Due date = checkout + BR-01; renew rules BR-03.
+  returnedBy / returnedAt = who closed the loan and when,
+  also when it is LOST; returnDate is then empty.
 end note
 
 note bottom of Reservation
@@ -265,7 +275,8 @@ note bottom of Fine
 end note
 
 note bottom of LendingPolicy
-  Defaults from BR-01..BR-06, BR-10.
+  Values of BR-01..BR-06, BR-09, BR-10, read
+  from the one-row table lending_policy.
   Editable by ADMIN (FR-34).
 end note
 

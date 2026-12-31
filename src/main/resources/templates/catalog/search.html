@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Search catalog')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>Search catalog</h1>
+    <div th:replace="~{layout :: messages}"></div>
+
+    <form class="search" method="get" th:action="@{/catalog/search}">
+        <label for="type">Search by</label>
+        <select id="type" name="type">
+            <option th:each="option : ${types}" th:value="${option}" th:text="${option.label}"
+                    th:selected="${option == type}"></option>
+        </select>
+        <label for="q">Search term</label>
+        <input id="q" name="q" type="text" th:value="${q}">
+        <button type="submit">Search</button>
+    </form>
+
+    <p th:unless="${#lists.isEmpty(categories)}">
+        Browse:
+        <a class="tag" th:each="name : ${categories}" th:text="${name}"
+           th:href="@{/catalog/search(type='CATEGORY', q=${name})}"></a>
+    </p>
+
+    <th:block th:if="${results != null}">
+        <p th:if="${results.isEmpty()}">No titles found. Try another word or another search type.</p>
+        <table th:unless="${results.isEmpty()}">
+            <thead>
+            <tr>
+                <th>Title</th>
+                <th>Authors</th>
+                <th>Year</th>
+                <th>Category</th>
+                <th>Copies</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="result : ${results}">
+                <td><a th:href="@{/catalog/titles/{id}(id=${result.id})}" th:text="${result.title}"></a></td>
+                <td th:text="${result.authors}"></td>
+                <td th:text="${result.publicationYear}"></td>
+                <td th:text="${result.category}"></td>
+                <td th:text="${result.availableCopies} + ' available'"></td>
+            </tr>
+            </tbody>
+        </table>
+    </th:block>
+</main>
+</body>
+</html>

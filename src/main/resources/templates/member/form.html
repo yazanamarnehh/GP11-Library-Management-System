@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Member details')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1 th:text="${memberId == null} ? 'Register member' : 'Edit member'"></h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <!-- memberId is set only when an existing member is edited -->
+    <form method="post" th:object="${memberForm}"
+          th:action="${memberId == null} ? @{/librarian/members} : @{/librarian/members/{id}(id=${memberId})}">
+        <label for="fullName">Name</label>
+        <input id="fullName" type="text" th:field="*{fullName}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{fullName}"></p>
+
+        <label for="email">Email</label>
+        <input id="email" type="text" th:field="*{email}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{email}"></p>
+
+        <label for="phone">Phone (optional)</label>
+        <input id="phone" type="text" th:field="*{phone}" th:errorclass="invalid">
+        <p class="field-error" th:errors="*{phone}"></p>
+
+        <th:block th:if="${memberId == null}">
+            <label for="membershipExpiry">Membership expiry date</label>
+            <input id="membershipExpiry" type="date" th:field="*{membershipExpiry}" th:errorclass="invalid">
+            <p class="field-error" th:errors="*{membershipExpiry}"></p>
+        </th:block>
+
+        <button type="submit">Save</button>
+        <a th:href="${memberId == null} ? @{/librarian/members} : @{/librarian/members/{id}(id=${memberId})}">Cancel</a>
+    </form>
+</main>
+</body>
+</html>

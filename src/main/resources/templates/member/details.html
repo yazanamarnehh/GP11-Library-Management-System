@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Member')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>Member</h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <dl>
+        <dt>Member number</dt>
+        <dd th:text="${member.memberNumber}"></dd>
+        <dt>Name</dt>
+        <dd th:text="${member.fullName}"></dd>
+        <dt>Email</dt>
+        <dd th:text="${member.userAccount.email}"></dd>
+        <dt>Phone</dt>
+        <dd th:text="${#strings.isEmpty(member.phone)} ? '-' : ${member.phone}"></dd>
+        <dt>Membership expiry</dt>
+        <dd th:text="${member.membershipExpiry}"></dd>
+        <dt>State</dt>
+        <dd th:text="${member.suspended} ? 'Suspended' : (${member.isMembershipValid(today)} ? 'Active' : 'Expired')"></dd>
+    </dl>
+    <p>
+        <a class="tag" th:href="@{/librarian/members/{id}/loans(id=${member.id})}">Loans</a>
+        <a class="tag" th:href="@{/librarian/members/{id}/fines(id=${member.id})}">Fines</a>
+        <a class="tag" th:href="@{/librarian/checkout(memberNumber=${member.memberNumber})}">Check out a copy</a>
+        <a th:href="@{/librarian/members/{id}/edit(id=${member.id})}">Edit member</a>
+    </p>
+
+    <h2>Renew membership</h2>
+    <form method="post" th:action="@{/librarian/members/{id}/renew(id=${member.id})}">
+        <label for="newExpiry">New expiry date</label>
+        <input id="newExpiry" name="newExpiry" type="date">
+        <button type="submit">Renew</button>
+    </form>
+
+    <h2>Suspension</h2>
+    <form method="post" th:if="${member.suspended}" th:action="@{/librarian/members/{id}/reactivate(id=${member.id})}">
+        <button type="submit">Reactivate member</button>
+    </form>
+    <form method="post" th:unless="${member.suspended}" th:action="@{/librarian/members/{id}/suspend(id=${member.id})}">
+        <button class="danger" type="submit">Suspend member</button>
+    </form>
+</main>
+</body>
+</html>

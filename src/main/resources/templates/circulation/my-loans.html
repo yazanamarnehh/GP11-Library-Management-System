@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('My loans')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>My loans</h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <p th:if="${loans.isEmpty()}">You have no books on loan</p>
+    <th:block th:unless="${loans.isEmpty()}">
+        <table th:replace="~{circulation/loan-table :: table(${loans}, ${today}, false)}"></table>
+    </th:block>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+@startuml activity-login
+' Activity diagram - how every request is authorised (FR-09, NFR-01) - v0.2.0-design
+
+skinparam shadowing false
+title Activity - Login and authorisation of every request (FR-09, NFR-01)
+
+|User|
+start
+:Open a page or send a form;
+
+|Spring Security|
+if (Public page?\n(catalog, login)) then (yes)
+else (no)
+  if (Logged in?) then (yes)
+    if (Session ended because the\naccount was disabled?) then (yes)
+      |User|
+      :See the login page;
+      stop
+    else (no)
+    endif
+  else (no)
+    |User|
+    :Enter email and password;
+    |Spring Security|
+    if (Correct password and\naccount enabled?) then (yes)
+      :Start a new session;
+    else (no)
+      |User|
+      :See "Invalid email or password";
+      stop
+    endif
+  endif
+  |Spring Security|
+  if (Role allowed for this page?) then (yes)
+  else (no)
+    |User|
+    :See "You do not have access to this page" (403);
+    stop
+  endif
+endif
+
+|Controller and service|
+:Carry out the request;
+
+|User|
+:See the page;
+stop
+
+@enduml

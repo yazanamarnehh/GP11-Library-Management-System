@@ -1,0 +1,81 @@
+@startuml seq-fine-return
+' Sequence diagram - UC-25 Calculate overdue fine and UC-26 Charge lost copy (FR-27, FR-28) - v0.7.0-design
+' LoanService.returnCopy() and markLost() belong to v0.4.0. This increment adds one call in each.
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+autonumber
+
+title Sequence - fine on a late return and on a lost copy (UC-25, UC-26)
+
+actor Librarian
+box "circulation package" #F5F5F5
+  participant "CirculationController" as Ctrl <<controller>>
+  participant "LoanService" as Svc <<service>>
+end box
+box "fine package" #FFF8E7
+  participant "FineService" as FineSvc <<service>>
+  participant "FineRepository" as FineRepo <<repository>>
+end box
+box "config package" #EEF3FA
+  participant "LendingPolicyService" as PolSvc <<service>>
+end box
+database "PostgreSQL" as DB
+
+alt return a copy (UC-15)
+  Librarian -> Ctrl : POST /librarian/return
+  Ctrl -> Svc : returnCopy(barcode, librarianId)
+  activate Svc
+  note right of Svc : @Transactional: the return\nand the fine are saved together
+  Svc -> Svc : lock the copy, close the loan (v0.4.0)
+  Svc -> FineSvc : createOverdueFine(loan, returnDate, librarian)
+  activate FineSvc
+  FineSvc -> PolSvc : getPolicy()
+  PolSvc --> FineSvc : LendingPolicy (0.250 per day)
+  FineSvc -> FineSvc : daysLate = returnDate - dueDate\namount = policy.overdueFine(daysLate, replacementPrice)
+  note right of FineSvc : BR-04: never more than\nthe replacement price
+  alt amount is more than 0
+    FineSvc -> FineRepo : save(new Fine(OVERDUE, amount, UNPAID))
+    FineRepo -> DB : INSERT INTO fine
+  else returned on time
+    FineSvc -> FineSvc : no fine
+  end
+  FineSvc --> Svc
+  deactivate FineSvc
+  Svc --> Ctrl : Loan
+  deactivate Svc
+  Ctrl -> FineSvc : getFineOfLoan(loanId)
+  FineSvc --> Ctrl : the fine, if any
+  Ctrl --> Librarian : "Returned <title>" + the fine, if any
+else mark a loan lost (UC-18)
+  Librarian -> Ctrl : POST /librarian/loans/{loanId}/lost
+  Ctrl -> Svc : markLost(loanId, librarianId)
+  activate Svc
+  Svc -> Svc : lock the copy, mark the loan lost (v0.4.0)
+  Svc -> FineSvc : createLostFine(loan, librarian)
+  activate FineSvc
+  alt replacement price is more than 0
+    FineSvc -> FineRepo : save(new Fine(LOST, replacementPrice, UNPAID))
+    note right of FineRepo
+      BR-08: instead of an overdue fine.
+      No late days are added.
+    end note
+    FineRepo -> DB : INSERT INTO fine
+  else replacement price is 0
+    FineSvc -> FineSvc : no fine
+  end
+  FineSvc --> Svc
+  deactivate FineSvc
+  Svc --> Ctrl : Loan
+  deactivate Svc
+  Ctrl -> FineSvc : getFineOfLoan(loanId)
+  FineSvc --> Ctrl : the fine, if any
+  Ctrl --> Librarian : "<title> marked as lost" + the fine, if any
+end
+
+note over Librarian, DB
+  One loan has at most one fine: a returned or lost loan cannot be returned or lost again, and fine.loan_id is unique.
+  Lateness is computed from the dates, so it is right even if the daily overdue job has not run yet.
+end note
+
+@enduml

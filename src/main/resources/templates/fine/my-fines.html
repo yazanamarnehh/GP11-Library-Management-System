@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('My fines')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>My fines</h1>
+    <th:block th:replace="~{fine/fine-list :: list(${fines}, ${balance}, false)}"></th:block>
+</main>
+</body>
+</html>

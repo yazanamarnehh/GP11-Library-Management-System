@@ -1,0 +1,44 @@
+@startuml state-loan
+title Loan - State Diagram (LoanStatus)
+
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #FDFDFD
+  BorderColor #444444
+}
+
+' States are exactly the LoanStatus enum values from the glossary.
+' Each transition label: trigger [requirement], version that implements it.
+
+state ACTIVE
+state OVERDUE
+state RETURNED
+state LOST
+
+[*] --> ACTIVE : checkout [FR-13, FR-14]\nv0.3.0
+
+ACTIVE --> ACTIVE : renew [FR-21]\nv0.5.0
+ACTIVE --> OVERDUE : daily job, due date has passed [FR-18]\nv0.4.0
+ACTIVE --> RETURNED : return [FR-17]\nv0.4.0
+ACTIVE --> LOST : mark lost [FR-20]\nv0.4.0
+
+OVERDUE --> ACTIVE : renew [FR-21]\nv0.5.0
+OVERDUE --> RETURNED : return [FR-17]\nv0.4.0
+OVERDUE --> LOST : mark lost [FR-20]\nv0.4.0
+
+RETURNED --> [*]
+LOST --> [*]
+
+note right of ACTIVE
+  ACTIVE and OVERDUE are both "active loans":
+  the copy is ON_LOAN, the loan counts towards
+  the limit of 5 (BR-02), and the copy cannot
+  have another active loan (NFR-03).
+end note
+
+note right of OVERDUE
+  The loan is overdue from the day after the due date.
+  On the due date itself it is still on time.
+end note
+
+@enduml
