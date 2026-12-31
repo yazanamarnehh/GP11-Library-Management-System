@@ -102,7 +102,8 @@ An administrator does not get the librarian's pages: `requirements.md` gives tha
 Every form carries a CSRF token, which Thymeleaf adds automatically.
 
 **Ending sessions:** the `SessionRegistry` lists the active sessions. Disabling an account marks its sessions
-as ended, so the next request goes to the login page. `LoginUser` is compared by account id, because an email
+as ended, so the next request goes to the login page. Changing a password does the same for the user's other
+sessions, and keeps the one where it was changed. `LoginUser` is compared by account id, because an email
 can be changed and later used by another account.
 
 **First administrator:** only an administrator can create staff accounts, so the first one cannot be created
@@ -289,6 +290,7 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | BR-07 is checked in `member`; the full check is `EligibilityService` in `circulation` | `reservation` needs only BR-07. If it called `circulation`, the two packages would depend on each other | component, seq-checkout |
 | 2026-12-31 | A copy of a deactivated title cannot be lent | FR-02 forbids deactivating a title with a copy on loan, so lending one afterwards would break the same rule (FR-13) | activity-checkout-eligibility |
 | 2026-12-31 | When several rules fail, only the first is shown | One clear message; FR-13 asks for the reason. Limitation: a second problem is seen only after the first is solved | activity-checkout-eligibility |
+| 2026-12-31 | Changing a password ends the user's other sessions | Nobody may stay logged in with the old password (Ibrahim's review of PR #12, FR-12, NFR-01) | — |
 | 2026-12-31 | The overdue check runs at 00:05, once when the application starts, and with a "Check now" button | A laptop is usually off at midnight, and the demo cannot wait for it (FR-18) | seq-overdue-job |
 | 2026-12-31 | The overdue list shows loans with status `OVERDUE`; days late are always calculated from the due date | One status for the list, and a late return is correct even before the check has run (FR-17, FR-19) | seq-overdue-job, seq-return |
 | 2026-12-31 | A loan is marked lost by its id, and only while it is still the copy's active loan | On an old page the copy may already be lent to someone else, whose loan must not change (FR-20) | seq-mark-lost |

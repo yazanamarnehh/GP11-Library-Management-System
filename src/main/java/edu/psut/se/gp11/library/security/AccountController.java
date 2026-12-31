@@ -1,5 +1,6 @@
 package edu.psut.se.gp11.library.security;
 
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,7 +37,8 @@ public class AccountController {
 
     @PostMapping("/account/password")
     public String changePassword(@Valid @ModelAttribute PasswordForm passwordForm, BindingResult errors,
-            @AuthenticationPrincipal LoginUser user, Model model, RedirectAttributes redirect) {
+            @AuthenticationPrincipal LoginUser user, HttpSession session, Model model,
+            RedirectAttributes redirect) {
         if (errors.hasErrors()) {
             return "security/password";
         }
@@ -46,12 +48,12 @@ public class AccountController {
         }
         try {
             userAccountService.changePassword(user.getAccountId(), passwordForm.getCurrentPassword(),
-                    passwordForm.getNewPassword());
+                    passwordForm.getNewPassword(), session.getId());
         } catch (AccountRuleException e) {
             model.addAttribute("error", e.getMessage());
             return "security/password";
         }
-        redirect.addFlashAttribute("message", "Password changed");
+        redirect.addFlashAttribute("message", "Password changed. Other devices are logged out.");
         return "redirect:/account/password";
     }
 }

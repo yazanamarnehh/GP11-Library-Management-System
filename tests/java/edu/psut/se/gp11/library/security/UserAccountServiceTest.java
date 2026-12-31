@@ -65,12 +65,12 @@ class UserAccountServiceTest {
         UserAccount account = new UserAccount("a@library.test", passwordEncoder.encode("old-password"), Role.MEMBER);
         when(repository.findById(1L)).thenReturn(Optional.of(account));
 
-        assertThatThrownBy(() -> service.changePassword(1L, "wrong", "new-password"))
+        assertThatThrownBy(() -> service.changePassword(1L, "wrong", "new-password", "session"))
                 .isInstanceOf(AccountRuleException.class).hasMessage("Current password is wrong");
-        assertThatThrownBy(() -> service.changePassword(1L, "old-password", "short"))
+        assertThatThrownBy(() -> service.changePassword(1L, "old-password", "short", "session"))
                 .isInstanceOf(AccountRuleException.class).hasMessage(PasswordRules.MESSAGE);
 
-        service.changePassword(1L, "old-password", "new-password");
+        service.changePassword(1L, "old-password", "new-password", "session");
 
         assertThat(passwordEncoder.matches("new-password", account.getPasswordHash())).isTrue();
         assertThat(passwordEncoder.matches("old-password", account.getPasswordHash())).isFalse();

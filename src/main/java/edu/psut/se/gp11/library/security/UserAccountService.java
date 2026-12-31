@@ -67,7 +67,7 @@ public class UserAccountService {
             throw new AccountRuleException("You cannot disable your own account");
         }
         getStaffAccount(accountId).disable();
-        endSessions(accountId);
+        endSessions(accountId, null);
     }
 
     /** FR-11 */
@@ -88,9 +88,13 @@ public class UserAccountService {
         save(account);
     }
 
-    /** FR-12 */
+    /**
+     * FR-12. Also ends the user's other sessions, so nobody stays logged in with the old password.
+     * The session with the given id, where the password was changed, continues.
+     */
     @Transactional
-    public void changePassword(Long accountId, String currentPassword, String newPassword) {
+    public void changePassword(Long accountId, String currentPassword, String newPassword,
+            String currentSessionId) {
         UserAccount account = getAccount(accountId);
         if (!passwordEncoder.matches(currentPassword, account.getPasswordHash())) {
             throw new AccountRuleException("Current password is wrong");
@@ -99,6 +103,7 @@ public class UserAccountService {
             throw new AccountRuleException(PasswordRules.MESSAGE);
         }
         account.changePassword(passwordEncoder.encode(newPassword));
+        endSessions(accountId, currentSessionId);
     }
 
     private UserAccount saveNewAccount(String email, String password, Role role) {
@@ -134,10 +139,13 @@ public class UserAccountService {
         return account;
     }
 
-    private void endSessions(Long accountId) {
+    /** Ends all sessions of the account except one; null ends all of them. */
+    private void endSessions(Long accountId, String sessionIdToKeep) {
         for (Object principal : sessionRegistry.getAllPrincipals()) {
             if (principal instanceof LoginUser user && user.getAccountId().equals(accountId)) {
-                sessionRegistry.getAllSessions(user, false).forEach(SessionInformation::expireNow);
+                sessionRegistry.getAllSessions(user, false).stream()
+                        .filter(session -> !session.getSessionId().equals(sessionIdToKeep))
+                        .forEach(SessionInformation::expireNow);
             }
         }
     }

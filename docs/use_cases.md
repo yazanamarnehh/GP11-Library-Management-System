@@ -300,13 +300,13 @@ classes and statuses follow the glossary in
 | Related requirements | FR-12, NFR-01 |
 | Increment | v0.2.0 |
 | Preconditions | The user is logged in. |
-| Postconditions | Only the new password works. |
+| Postconditions | Only the new password works. The user's other sessions are ended. |
 
 **Main success scenario**
 
 1. The user opens "Change password" and enters the current password and the new password twice.
-2. The system checks the current password and the new one, and stores the new BCrypt hash.
-3. The system shows "Password changed".
+2. The system checks the current password and the new one, stores the new BCrypt hash and ends the user's other sessions (since v0.3.1).
+3. The system shows "Password changed. Other devices are logged out."
 
 **Alternative / exception flows**
 
