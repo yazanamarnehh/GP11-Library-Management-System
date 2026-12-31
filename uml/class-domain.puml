@@ -44,6 +44,8 @@ package "catalog" {
     + isAvailable() : boolean
     + changeStatus(newStatus : CopyStatus) : void
     + checkOut() : void
+    + returnToShelf() : void
+    + markLost() : void
   }
 
   enum CopyStatus {
@@ -110,8 +112,8 @@ package "circulation" {
     + daysOverdue(today : LocalDate) : int
     + canRenew(policy : LendingPolicy) : boolean
     + renew(policy : LendingPolicy, today : LocalDate, renewedBy : UserAccount) : void
-    + close(returnDate : LocalDate) : void
-    + markLost() : void
+    + close(returnDate : LocalDate, returnedBy : UserAccount) : void
+    + markLost(markedBy : UserAccount) : void
   }
 
   enum LoanStatus {
@@ -254,6 +256,8 @@ note bottom of Loan
   Active loan = ACTIVE or OVERDUE.
   A copy has at most one active loan (NFR-03).
   Due date = checkout + BR-01; renew rules BR-03.
+  returnedBy / returnedAt = who closed the loan and when,
+  also when it is LOST; returnDate is then empty.
 end note
 
 note bottom of Reservation
