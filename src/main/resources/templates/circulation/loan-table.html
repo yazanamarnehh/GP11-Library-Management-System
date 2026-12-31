@@ -36,7 +36,7 @@
                 <input type="hidden" name="memberId" th:if="${showLibrarian}" th:value="${loan.member.id}">
                 <button type="submit">Renew</button>
             </form>
-            <!-- th:if on its own element: on the same one, th:replace would run first and ignore it -->
+            <!--/* th:if on its own element: on the same one, th:replace would run first and ignore it */-->
             <th:block th:if="${showLibrarian}">
                 <form th:replace="~{:: lostButton(${loan}, ${loan.member.id})}"></form>
             </th:block>
