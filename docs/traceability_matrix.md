@@ -19,10 +19,10 @@ branch that changes its status.
 | FR-10 | UC-08 | v0.2.0 | `member`: `MemberService.searchMembers()`, `MemberRepository.search()` | `MemberIntegrationTest` | Verified (PR #12) |
 | FR-11 | UC-09; `UserAccount`; `component` | v0.2.0 | `security`: `StaffAccountController`, `UserAccountService`, `InitialAdminCreator` | `UserAccountServiceTest`, `LoginUserTest`, `InitialAdminCreatorTest`, `LoginIntegrationTest` | Verified (PR #12) |
 | FR-12 | UC-10; `UserAccount.changePassword()` | v0.2.0 | `security`: `AccountController`, `UserAccountService.changePassword()`, `PasswordRules` | `PasswordRulesTest`, `UserAccountServiceTest`, `LoginIntegrationTest` | Verified (PR #12) |
-| FR-13 | UC-11, UC-12; `Loan`; `seq-checkout`, `activity-checkout-eligibility`, `state-loan`, `class-domain`, `erd` | v0.3.0 (BR-05 in v0.7.0) | planned: `circulation` | planned | Designed |
-| FR-14 | UC-11; `Loan.dueDate`, `LendingPolicy.dueDateFrom()`; `seq-checkout`, `class-domain` | v0.3.0 | planned: `circulation`, `config` | planned | Designed |
-| FR-15 | UC-13; `Loan.daysRemaining()`; `class-domain` | v0.3.0 | planned: `circulation` | planned | Designed |
-| FR-16 | UC-14; `class-domain` | v0.3.0 | planned: `circulation` | planned | Designed |
+| FR-13 | UC-11, UC-12; `Loan`; `seq-checkout`, `activity-checkout-eligibility`, `state-loan`, `class-domain`, `erd` | v0.3.0 (BR-05 in v0.7.0) | `circulation`: `CirculationController.checkOut()`, `LoanService.checkOut()`, `EligibilityService`; `catalog`: `BookCopy.checkOut()`; `member`: `MemberService.requireEligible()` | `EligibilityServiceTest`, `MemberServiceTest`, `BookCopyTest`, `BorrowingIntegrationTest` | Tests pass; not merged yet |
+| FR-14 | UC-11; `Loan.dueDate`, `LendingPolicy.dueDateFrom()`; `seq-checkout`, `class-domain` | v0.3.0 | `circulation`: `LoanService.checkOut()`, `Loan`; `config`: `LendingPolicy.dueDateFrom()` | `LendingPolicyTest`, `LoanTest`, `BorrowingIntegrationTest` | Tests pass; not merged yet |
+| FR-15 | UC-13; `Loan.daysRemaining()`; `class-domain` | v0.3.0 | `circulation`: `CirculationController.myLoans()`, `LoanService.getOwnActiveLoans()`, `Loan.daysRemaining()` | `LoanTest`, `BorrowingIntegrationTest` | Tests pass; not merged yet |
+| FR-16 | UC-14; `class-domain` | v0.3.0 | `circulation`: `CirculationController.memberLoans()`, `LoanService.getActiveLoans()` | `BorrowingIntegrationTest` | Tests pass; not merged yet |
 | FR-17 | UC Return copy; `state-book-copy` | v0.4.0 | planned: `circulation` | planned | Planned |
 | FR-18 | UC Detect overdue loans (Scheduler) | v0.4.0 | planned: `circulation` | planned | Planned |
 | FR-19 | UC View overdue loans | v0.4.0 | planned: `circulation` | planned | Planned |
@@ -44,7 +44,7 @@ branch that changes its status.
 | NFR-04 | PostgreSQL container and catalog tables; `c4-container`, `erd`, architecture §4 | v0.1.0 | `docker-compose.yml`, `application.properties`, `db/migration/V1__...sql`, `V2__...sql` | `DatabaseConnectionTest`, `CatalogMigrationTest` | Verified for the catalog tables (PR #9) |
 | NFR-01 | `activity-login`; architecture §3 (page access table) | v0.2.0 | `security`: `SecurityConfig`, `UserAccountService` (BCrypt) | `PageAccessTest` (other roles get 403), `UserAccountServiceTest`, `WebServerTest` | Verified (PR #12) |
 | NFR-02 | `seq-catalog-search` (one query), index in `erd` | v0.1.0 | `TitleRepository`, `V2__add_catalog_index.sql` | `CatalogIntegrationTest` (10,000 copies) | Verified (PR #10) |
-| NFR-03 | `seq-checkout` (row locks), `uq_loan_active_copy` in `erd`; architecture §3 | v0.3.0 | planned: `circulation`, `catalog` | planned (two checkouts at the same moment) | Designed |
+| NFR-03 | `seq-checkout` (row locks), `uq_loan_active_copy` in `erd`; architecture §3 | v0.3.0 | `circulation`: `LoanService.checkOut()`; `catalog`: `CatalogService.lockCopy()`, `changeCopyStatus()`, `deactivateTitle()`; `member`: `MemberService.lockMember()`; `V4__...sql` | `CheckoutConcurrencyTest`, `LoanMigrationTest`, `LoanServiceTest` | Tests pass; not merged yet (checkout; return and renewal follow) |
 | NFR-05 | Architecture §4 | v0.1.0 | `Dockerfile`, `docker-compose.yml` | Manual check, see prompt record | Checked (PR #10) |
 | NFR-07 | Testcontainers; architecture §4–5 | v0.1.0 | `pom.xml`, `TestcontainersConfiguration` | `DatabaseConnectionTest`, `LibraryApplicationTests` | Tests pass; `CatalogService` line coverage 95 % (54 of 57 lines) |
-| NFR-09 | Audit columns of `loan` in `erd`; UC-14 | v0.3.0 (loans) | planned: `circulation` | planned | Designed for checkout |
+| NFR-09 | Audit columns of `loan` in `erd`; UC-14 | v0.3.0 (loans) | `circulation`: `Loan.checkedOutBy`, `Loan.checkedOutAt` | `BorrowingIntegrationTest` | Tests pass; not merged yet (checkout only) |

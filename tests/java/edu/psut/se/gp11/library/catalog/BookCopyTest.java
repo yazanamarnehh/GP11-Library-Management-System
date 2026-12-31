@@ -3,13 +3,16 @@ package edu.psut.se.gp11.library.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** Unit test: librarian status changes follow uml/state-book-copy.puml (FR-03, FR-04). */
+/** Unit test: status changes and checkout follow uml/state-book-copy.puml (FR-03, FR-04, FR-13). */
 class BookCopyTest {
 
     @Test
@@ -49,7 +52,34 @@ class BookCopyTest {
         assertThatThrownBy(() -> copy.changeStatus(to)).isInstanceOf(CatalogRuleException.class);
     }
 
-    /** Borrowing does not exist yet (v0.3.0), so the test sets the status directly. */
+    @Test
+    void checkoutSetsAvailableCopyOnLoan() {
+        BookCopy copy = new BookCopy(title(), "BC-1", "A-1");
+
+        copy.checkOut();
+
+        assertThat(copy.getStatus()).isEqualTo(CopyStatus.ON_LOAN);
+        assertThatThrownBy(copy::checkOut).isInstanceOf(CatalogRuleException.class)
+                .hasMessage("Copy is not available for loan");
+    }
+
+    @Test
+    void copyOfDeactivatedTitleCannotBeCheckedOut() {
+        Title title = title();
+        title.deactivate();
+        BookCopy copy = new BookCopy(title, "BC-1", "A-1");
+
+        assertThatThrownBy(copy::checkOut).isInstanceOf(CatalogRuleException.class)
+                .hasMessage("This title is deactivated");
+        assertThat(copy.getStatus()).isEqualTo(CopyStatus.AVAILABLE);
+    }
+
+    private static Title title() {
+        return new Title("9780306406157", "Test title", List.of(new Author("Test author")), "Publisher", 2026,
+                new Category("Test"), null, BigDecimal.TEN);
+    }
+
+    /** Sets the status directly, so every status can be tested without the steps that lead to it. */
     static BookCopy copyWithStatus(CopyStatus status) {
         BookCopy copy = new BookCopy(null, "BC-1", "A-1");
         ReflectionTestUtils.setField(copy, "status", status);

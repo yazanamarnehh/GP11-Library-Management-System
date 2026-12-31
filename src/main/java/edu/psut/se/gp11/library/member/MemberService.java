@@ -2,8 +2,10 @@ package edu.psut.se.gp11.library.member;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import edu.psut.se.gp11.library.security.NewAccount;
@@ -35,6 +37,31 @@ public class MemberService {
 
     public Member getMember(Long memberId) {
         return memberRepository.findWithAccountById(memberId).orElseThrow(MemberNotFoundException::new);
+    }
+
+    /** The member who logs in with this account (FR-15). */
+    public Member getMemberByAccount(Long accountId) {
+        return memberRepository.findByUserAccountId(accountId).orElseThrow(MemberNotFoundException::new);
+    }
+
+    /**
+     * For checkout (FR-13): finds the member and locks the row until the caller's transaction ends, so two
+     * checkouts of the same member run one after the other (BR-02). MANDATORY: see CatalogService.lockCopy().
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Member lockMember(String memberNumber) {
+        return memberRepository.findWithLockByMemberNumber(memberNumber.strip().toUpperCase(Locale.ROOT))
+                .orElseThrow(MemberNotFoundException::new);
+    }
+
+    /** BR-07, for borrowing, renewing and reserving. Does nothing when the member is eligible. */
+    public void requireEligible(Member member, LocalDate today) {
+        if (member.isSuspended()) {
+            throw new MemberRuleException("Member is suspended");
+        }
+        if (!member.isMembershipValid(today)) {
+            throw new MemberRuleException("Membership expired on " + member.getMembershipExpiry());
+        }
     }
 
     /** FR-10 */

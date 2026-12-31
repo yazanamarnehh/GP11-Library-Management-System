@@ -121,7 +121,7 @@ public class UserAccountService {
         }
     }
 
-    private UserAccount getAccount(Long accountId) {
+    public UserAccount getAccount(Long accountId) {
         return userAccountRepository.findById(accountId).orElseThrow(AccountNotFoundException::new);
     }
 

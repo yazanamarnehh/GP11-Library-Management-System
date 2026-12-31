@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shared by "My loans" and a member's loans. showLibrarian adds who lent the copy and when (NFR-09). -->
+<table th:fragment="table(loans, today, showLibrarian)">
+    <thead>
+    <tr>
+        <th>Title</th>
+        <th>Barcode</th>
+        <th>Checked out</th>
+        <th>Due date</th>
+        <th>Days remaining</th>
+        <th th:if="${showLibrarian}">Checked out by</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="loan : ${loans}" th:with="days=${loan.daysRemaining(today)}">
+        <td><a th:href="@{/catalog/titles/{id}(id=${loan.copy.title.id})}" th:text="${loan.copy.title.title}"></a></td>
+        <td th:text="${loan.copy.barcode}"></td>
+        <td th:text="${loan.checkoutDate}"></td>
+        <td th:text="${loan.dueDate}"></td>
+        <td th:if="${days > 0}" th:text="${days} + (${days == 1} ? ' day' : ' days')"></td>
+        <td th:if="${days == 0}">Due today</td>
+        <td th:if="${days < 0}"><strong class="late" th:text="${-days} + (${days == -1} ? ' day' : ' days') + ' overdue'"></strong></td>
+        <td th:if="${showLibrarian}"
+            th:text="${loan.checkedOutBy.email} + ', ' + ${#temporals.format(loan.checkedOutAt, 'yyyy-MM-dd HH:mm')}"></td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>
