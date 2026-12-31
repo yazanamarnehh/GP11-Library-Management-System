@@ -31,14 +31,14 @@ All automated tests live in `tests/java` (configured as Maven's test source dire
 | `LoginUserTest` (2 tests) | Unit | FR-11 | `security.LoginUser` | v0.2.0 | Pass |
 | `UserAccountServiceTest` (7 tests) | Unit | FR-07, FR-11, FR-12, NFR-01 | `security.UserAccountService` (repository mocked) | v0.2.0 | Pass |
 | `InitialAdminCreatorTest` (3 tests) | Unit | FR-11 | `security.InitialAdminCreator` (service mocked) | v0.2.0 | Pass |
-| `PageAccessTest` (49 cases) | Integration | FR-09, NFR-01 | `security.SecurityConfig`: every role on the other roles' pages | v0.2.0, updated v0.4.0 | Pass |
+| `PageAccessTest` (53 cases) | Integration | FR-09, NFR-01 | `security.SecurityConfig`: every role on the other roles' pages | v0.2.0, updated v0.5.0 | Pass |
 | `LoginIntegrationTest` (7 tests) | Integration | FR-09, FR-11, FR-12 | `security` package, pages and PostgreSQL | v0.2.0 | Pass |
 | `MemberTest` (2 tests) | Unit | FR-08, BR-07 | `member.Member` | v0.2.0 | Pass |
 | `MemberIntegrationTest` (9 tests) | Integration | FR-07, FR-08, FR-10 | `member` package, pages and PostgreSQL | v0.2.0 | Pass |
 | `MemberServiceTest` (2 tests) | Unit | FR-13, BR-07 | `member.MemberService.requireEligible()` | v0.3.0 | Pass |
-| `LendingPolicyTest` (1 test) | Unit | FR-14, BR-01 | `config.LendingPolicy` | v0.3.0 | Pass |
-| `LoanTest` (5 tests) | Unit | FR-14, FR-15, FR-17, FR-19, FR-20, NFR-09 | `circulation.Loan` | v0.3.0, updated v0.4.0 | Pass |
-| `EligibilityServiceTest` (4 cases) | Unit | FR-13, BR-02, BR-07 | `circulation.EligibilityService` (services mocked) | v0.3.0 | Pass |
+| `LendingPolicyTest` (2 tests) | Unit | FR-14, FR-21, BR-01, BR-03 | `config.LendingPolicy` | v0.3.0, updated v0.5.0 | Pass |
+| `LoanTest` (8 tests) | Unit | FR-14, FR-15, FR-17, FR-19–FR-21, BR-03, NFR-09 | `circulation.Loan` | v0.3.0, updated v0.5.0 | Pass |
+| `EligibilityServiceTest` (5 cases) | Unit | FR-13, FR-21, BR-02, BR-07 | `circulation.EligibilityService` (services mocked) | v0.3.0, updated v0.5.0 | Pass |
 | `LoanServiceTest` (1 test) | Unit | NFR-03 | `circulation.LoanService` when the database index refuses the loan | v0.3.0 | Pass |
 | `LoanMigrationTest` (6 cases) | Integration | NFR-03, NFR-04, BR-01–BR-10 (starting values) | `db/migration/V4__...sql` | v0.3.0 | Pass |
 | `BorrowingIntegrationTest` (18 cases) | Integration | FR-13–FR-16, NFR-09 | `circulation` package, pages and PostgreSQL | v0.3.0 | Pass |
@@ -83,6 +83,7 @@ lock: the `UPDATE` itself waits for the return.
 
 `./mvnw verify` on 2026-12-31 — 244 tests, 0 failures. The first run failed one test
 (`ReturnIntegrationTest.onlyTheLibrarianSeesTheLostButton`): members could see "Mark as lost" on "My loans". The
-template was fixed.
+template was fixed. With the row locks removed in a separate copy, both `RenewalConcurrencyTest` tests fail, so the
+tests do find the error.
 
 Docker must be running for the integration and system tests.
