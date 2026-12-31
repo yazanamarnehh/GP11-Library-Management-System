@@ -160,6 +160,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.2.0 | Members and security: login, roles, staff accounts, password change; register, search, edit, renew and suspend members |
 | v0.3.0-design | Borrowing design: UC-11–UC-14, checkout sequence, checkout checks, loan states, lending policy table |
 | v0.3.0 | Borrowing: check out by member number and barcode, eligibility rules, "My loans", a member's loans |
+| v0.3.1 | Fix: changing a password ends the user's other sessions |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 

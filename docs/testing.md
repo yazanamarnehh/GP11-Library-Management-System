@@ -32,7 +32,7 @@ All automated tests live in `tests/java` (configured as Maven's test source dire
 | `UserAccountServiceTest` (7 tests) | Unit | FR-07, FR-11, FR-12, NFR-01 | `security.UserAccountService` (repository mocked) | v0.2.0 | Pass |
 | `InitialAdminCreatorTest` (3 tests) | Unit | FR-11 | `security.InitialAdminCreator` (service mocked) | v0.2.0 | Pass |
 | `PageAccessTest` (40 cases) | Integration | FR-09, NFR-01 | `security.SecurityConfig`: every role on the other roles' pages | v0.2.0, updated v0.3.0 | Pass |
-| `LoginIntegrationTest` (7 tests) | Integration | FR-09, FR-11, FR-12 | `security` package, pages and PostgreSQL | v0.2.0 | Pass |
+| `LoginIntegrationTest` (8 tests) | Integration | FR-09, FR-11, FR-12 | `security` package, pages and PostgreSQL | v0.2.0, updated v0.3.1 | Pass |
 | `MemberTest` (2 tests) | Unit | FR-08, BR-07 | `member.Member` | v0.2.0 | Pass |
 | `MemberIntegrationTest` (9 tests) | Integration | FR-07, FR-08, FR-10 | `member` package, pages and PostgreSQL | v0.2.0 | Pass |
 | `MemberServiceTest` (2 tests) | Unit | FR-13, BR-07 | `member.MemberService.requireEligible()` | v0.3.0 | Pass |
@@ -67,5 +67,10 @@ JaCoCo): `MemberService` 100 % (25 of 25), `UserAccountService` 93 % (56 of 60),
 
 `./mvnw verify` on 2026-12-31 — 182 tests, 0 failures. With the row locks removed in a separate copy, 3 of the 4
 `CheckoutConcurrencyTest` tests fail, so the tests do find the error.
+
+### v0.3.1
+
+`./mvnw verify` on 2026-12-31 — 183 tests, 0 failures. Without the fix, the new test in `LoginIntegrationTest`
+fails, so it does find the error.
 
 Docker must be running for the integration and system tests.
