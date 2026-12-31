@@ -25,7 +25,7 @@ import edu.psut.se.gp11.library.member.MemberRuleException;
 import edu.psut.se.gp11.library.member.MemberService;
 import edu.psut.se.gp11.library.security.LoginUser;
 
-/** Checkout desk, return desk, loan lists and overdue loans (FR-13 to FR-20). SecurityConfig decides which role opens which address. */
+/** Checkout desk, return desk, loan lists, renewals and overdue loans (FR-13 to FR-21). SecurityConfig decides which role opens which address. */
 @Controller
 public class CirculationController {
 
@@ -123,6 +123,37 @@ public class CirculationController {
             redirect.addFlashAttribute("error", e.getMessage());
         }
         return memberId == null ? "redirect:/librarian/overdue" : "redirect:/librarian/members/" + memberId + "/loans";
+    }
+
+    // ---------- Renew (UC-19) ----------
+
+    /** A member renews one of their own loans. Who is renewing comes from the login, never from the form. */
+    @PostMapping("/member/loans/{loanId}/renew")
+    public String renewOwnLoan(@PathVariable Long loanId, @AuthenticationPrincipal LoginUser user,
+            RedirectAttributes redirect) {
+        try {
+            addRenewedMessage(loanService.renewOwnLoan(loanId, user.getAccountId()), redirect);
+        } catch (MemberRuleException | LoanRuleException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/member/loans";
+    }
+
+    /** @param memberId the member's loan page, to go back there */
+    @PostMapping("/librarian/loans/{loanId}/renew")
+    public String renewLoan(@PathVariable Long loanId, @RequestParam Long memberId,
+            @AuthenticationPrincipal LoginUser librarian, RedirectAttributes redirect) {
+        try {
+            addRenewedMessage(loanService.renewLoan(loanId, librarian.getAccountId()), redirect);
+        } catch (MemberRuleException | LoanRuleException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/librarian/members/" + memberId + "/loans";
+    }
+
+    private static void addRenewedMessage(Loan loan, RedirectAttributes redirect) {
+        redirect.addFlashAttribute("message",
+                "Renewed \"" + loan.getCopy().getTitle().getTitle() + "\", now due " + loan.getDueDate());
     }
 
     // ---------- Loan lists ----------

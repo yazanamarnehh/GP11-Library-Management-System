@@ -82,6 +82,8 @@ class PageAccessTest {
             "MEMBER, /librarian/checkout", "ADMIN, /librarian/checkout",
             "MEMBER, /librarian/return", "ADMIN, /librarian/return",
             "MEMBER, /librarian/overdue/check", "MEMBER, /librarian/loans/1/lost",
+            "MEMBER, /librarian/loans/1/renew", "ADMIN, /librarian/loans/1/renew",
+            "LIBRARIAN, /member/loans/1/renew", "ADMIN, /member/loans/1/renew",
             "ADMIN, /librarian/members/1/suspend", "LIBRARIAN, /admin/accounts",
             "LIBRARIAN, /admin/accounts/1/disable"})
     void otherRolesCannotSendForms(String role, String address) throws Exception {

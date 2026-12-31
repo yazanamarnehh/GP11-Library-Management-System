@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Shared by "My loans" and a member's loans. showLibrarian adds who lent the copy and when (NFR-09), and
-     the "Mark as lost" button (FR-20). -->
+<!-- Shared by "My loans" and a member's loans. The "Renew" button is always there, so that a refused user
+     learns the reason (FR-21). showLibrarian adds who lent and renewed the copy and when (NFR-09), and the
+     "Mark as lost" button (FR-20). -->
 <table th:fragment="table(loans, today, showLibrarian)">
     <thead>
     <tr>
@@ -12,7 +13,8 @@
         <th>Due date</th>
         <th>Days remaining</th>
         <th th:if="${showLibrarian}">Checked out by</th>
-        <th th:if="${showLibrarian}">Action</th>
+        <th th:if="${showLibrarian}">Renewals</th>
+        <th>Action</th>
     </tr>
     </thead>
     <tbody>
@@ -26,7 +28,16 @@
         <td th:if="${days < 0}"><strong class="late" th:text="${-days} + (${days == -1} ? ' day' : ' days') + ' overdue'"></strong></td>
         <td th:if="${showLibrarian}"
             th:text="${loan.checkedOutBy.email} + ', ' + ${#temporals.format(loan.checkedOutAt, 'yyyy-MM-dd HH:mm')}"></td>
-        <td th:if="${showLibrarian}"><form th:replace="~{:: lostButton(${loan}, ${loan.member.id})}"></form></td>
+        <td th:if="${showLibrarian}" th:text="${loan.renewalCount == 0} ? '0' : ${loan.renewalCount} + ', last by '
+            + ${loan.lastRenewedBy.email} + ', ' + ${#temporals.format(loan.lastRenewedAt, 'yyyy-MM-dd HH:mm')}"></td>
+        <td>
+            <form class="inline" method="post" th:action="${showLibrarian}
+                  ? @{/librarian/loans/{id}/renew(id=${loan.id})} : @{/member/loans/{id}/renew(id=${loan.id})}">
+                <input type="hidden" name="memberId" th:if="${showLibrarian}" th:value="${loan.member.id}">
+                <button type="submit">Renew</button>
+            </form>
+            <form th:if="${showLibrarian}" th:replace="~{:: lostButton(${loan}, ${loan.member.id})}"></form>
+        </td>
     </tr>
     </tbody>
 </table>

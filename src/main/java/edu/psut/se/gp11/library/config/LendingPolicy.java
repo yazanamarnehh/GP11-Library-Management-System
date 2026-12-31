@@ -54,6 +54,11 @@ public class LendingPolicy {
         return start.plusDays(loanPeriodDays);
     }
 
+    /** BR-03 */
+    public LocalDate renewedDueDateFrom(LocalDate renewalDate) {
+        return renewalDate.plusDays(renewalPeriodDays);
+    }
+
     public int getLoanPeriodDays() {
         return loanPeriodDays;
     }
