@@ -133,6 +133,11 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | [Sequence: renew loan](uml/seq-renew.puml) | Renewal checks, locks and the new due date (FR-21, BR-03) |
 | [Sequence: fine on return or loss](uml/seq-fine-return.puml) | Overdue and lost-copy fines (FR-27, FR-28) |
 | [Sequence: payment and waiver](uml/seq-fine-payment.puml) | Librarian records a payment or waives a fine (FR-29) |
+| [Activity: reservation](uml/activity-reservation.puml) | From reservation to collection, with member, librarian and system (FR-22–FR-26) |
+| [Sequence: reserve and cancel](uml/seq-reservation.puml) | Checks, locks and the queue (FR-22, FR-25, BR-09) |
+| [Sequence: expire holds](uml/seq-hold-expiry.puml) | Hourly job; the copy goes to the next member (FR-24, BR-06) |
+| [Sequence: check out held copy](uml/seq-reservation-checkout.puml) | Only the member of the hold can borrow it (FR-26) |
+| [Reservation state diagram](uml/state-reservation.puml) | `WAITING` to `FULFILLED`, `CANCELLED` or `EXPIRED` |
 | [Fine state diagram](uml/state-fine.puml) | `UNPAID` to `PAID` or `WAIVED` (FR-29) |
 | [Activity: checkout checks](uml/activity-checkout-eligibility.puml) | Every check before a copy is lent, with its message (BR-02, BR-07) |
 | [Sequence: return copy](uml/seq-return.puml) | The loan is closed and the copy becomes available in one transaction (FR-17, NFR-03) |
@@ -173,6 +178,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.5.0-design | Renewals design: UC-19, renewal sequence diagram and decision table |
 | v0.5.0 | Renewals: members renew their own loans, librarians any loan, at most twice |
 | v0.7.0-design | Fines design: UC-25 to UC-28, fine sequences and states, block above 5.000 JOD |
+| v0.6.0 | Reservations: queue, holds, expiry and cancelling (FR-22 to FR-26) |
 | v0.7.0 | Fines: late return and lost copy, payments and waivers, "My fines", block above 5.000 JOD |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)

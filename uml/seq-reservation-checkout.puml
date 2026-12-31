@@ -1,0 +1,37 @@
+@startuml seq-reservation-checkout
+' Sequence diagram - Check out a held copy (FR-26) - v0.6.0. Extends seq-checkout.
+skinparam shadowing false
+autonumber
+title Sequence - Check out a held copy (FR-26)
+
+actor Librarian
+participant "CirculationController" as Ctrl <<controller>>
+participant "LoanService" as Svc <<service>>
+participant "MemberService" as MemSvc <<service>>
+participant "EligibilityService" as Elig <<service>>
+participant "CatalogService" as CatSvc <<service>>
+participant "ReservationService" as ResSvc <<service>>
+database "PostgreSQL" as DB
+
+Librarian -> Ctrl : POST /librarian/checkout
+Ctrl -> Svc : checkOut(memberNumber, barcode, librarianId)
+note right of Svc : @Transactional
+Svc -> MemSvc : lockMember(memberNumber)
+Svc -> Elig : requireMayBorrow(member, policy, today)
+Svc -> CatSvc : lockCopy(barcode)
+opt copy is ON_HOLD
+  Svc -> ResSvc : collect(copy, member)
+  ResSvc -> DB : READY reservation of this copy
+  alt it belongs to another member
+    ResSvc --> Ctrl : ReservationRuleException
+    Ctrl --> Librarian : "Copy is on hold for another member"
+  else it belongs to this member
+    ResSvc -> ResSvc : reservation.fulfil() - FULFILLED\ncopy.releaseHold() - AVAILABLE
+  end
+end
+Svc -> Svc : copy.checkOut() - ON_LOAN
+note right : refused unless the copy\nis AVAILABLE now
+Svc -> DB : INSERT loan, UPDATE book_copy, UPDATE reservation
+Svc --> Ctrl : Loan
+Ctrl --> Librarian : "Checked out ..., due ..."
+@enduml

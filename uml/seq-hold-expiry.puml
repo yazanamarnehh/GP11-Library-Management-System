@@ -1,0 +1,35 @@
+@startuml seq-hold-expiry
+' Sequence diagram - Hold expiry (FR-24, BR-06) - v0.6.0
+skinparam shadowing false
+autonumber
+title Sequence - Expire holds (FR-24, BR-06)
+
+participant "HoldExpiryScheduler" as Job
+participant "ReservationService" as Svc <<service>>
+participant "CatalogService" as CatSvc <<service>>
+participant "ReservationRepository" as Repo <<repository>>
+
+note over Job : every hour, and once\nwhen the application starts
+Job -> Svc : findExpiredHolds()
+Svc -> Repo : READY and hold_expires_at <= now
+Repo --> Job : reservation ids
+
+loop for each id, in its own transaction
+  Job -> Svc : expireHold(id)
+  Svc -> CatSvc : lockTitle(titleId), then lockCopy(barcode)
+  Svc -> Repo : findById(id), read after the locks
+  alt collected or cancelled in the meantime
+    Svc --> Job : false
+  else still READY and expired
+    Svc -> Svc : reservation.expire()\ncopy.releaseHold() - AVAILABLE
+    Svc -> Svc : holdForNext(copy)
+    Svc -> Repo : first WAITING, ORDER BY created_at, id
+    alt somebody is waiting
+      Svc -> Svc : copy.hold() - ON_HOLD\nnext.makeReady(copy, now, now + 3 days)
+    else nobody is waiting
+      note over Svc : the copy stays AVAILABLE
+    end
+    Svc --> Job : true
+  end
+end
+@enduml

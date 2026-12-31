@@ -70,6 +70,26 @@ public class BookCopy {
         status = CopyStatus.ON_LOAN;
     }
 
+    public boolean isOnHold() {
+        return status == CopyStatus.ON_HOLD;
+    }
+
+    /** The copy is kept for the member whose reservation is READY (FR-23). */
+    public void hold() {
+        if (!isAvailable()) {
+            throw new CatalogRuleException("Copy is not available");
+        }
+        status = CopyStatus.ON_HOLD;
+    }
+
+    /** The hold ends: collected, cancelled or expired (FR-24 to FR-26). */
+    public void releaseHold() {
+        if (!isOnHold()) {
+            throw new CatalogRuleException("Copy is not on hold");
+        }
+        status = CopyStatus.AVAILABLE;
+    }
+
     /** Return (FR-17): the copy can be lent again. */
     public void returnToShelf() {
         requireOnLoan();

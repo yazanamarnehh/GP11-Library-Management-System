@@ -7,10 +7,17 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface BookCopyRepository extends JpaRepository<BookCopy, Long> {
 
     boolean existsByBarcode(String barcode);
+
+    boolean existsByTitleIdAndStatus(Long titleId, CopyStatus status);
+
+    @Query("SELECT c.title.id FROM BookCopy c WHERE c.barcode = :barcode")
+    Optional<Long> findTitleIdByBarcode(@Param("barcode") String barcode);
 
     // The locked rows cannot be changed or locked by anyone else until the transaction ends (NFR-03).
 

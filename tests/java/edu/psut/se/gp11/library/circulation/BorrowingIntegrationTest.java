@@ -160,7 +160,8 @@ class BorrowingIntegrationTest {
     void copyThatIsNotAvailableIsRefused(CopyStatus status) throws Exception {
         jdbcTemplate.update("UPDATE book_copy SET status = ? WHERE barcode = 'B-1'", status.name());
 
-        refused(lina.getMemberNumber(), "B-1", "Copy is not available for loan");
+        refused(lina.getMemberNumber(), "B-1", status == CopyStatus.ON_HOLD
+                ? "Copy is on hold for another member" : "Copy is not available for loan");
         assertThat(copyStatus("B-1")).isEqualTo(status.name());
     }
 

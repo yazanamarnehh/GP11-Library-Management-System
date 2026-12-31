@@ -70,6 +70,8 @@ class PageAccessTest {
             "MEMBER, /librarian/members/1/fines, 403",
             "ADMIN, /librarian/members/1/fines, 403",
             "LIBRARIAN, /member/fines, 403",
+            "LIBRARIAN, /member/reservations, 403",
+            "ADMIN, /member/reservations, 403",
             "MEMBER, /account/password, 200",
             "ADMIN, /not-in-the-table, 403"})
     void eachRoleOpensOnlyItsOwnPages(String role, String page, int expectedStatus) throws Exception {
@@ -87,6 +89,7 @@ class PageAccessTest {
             "MEMBER, /librarian/overdue/check", "MEMBER, /librarian/loans/1/lost",
             "MEMBER, /librarian/loans/1/renew", "ADMIN, /librarian/loans/1/renew",
             "LIBRARIAN, /member/loans/1/renew", "ADMIN, /member/loans/1/renew",
+            "LIBRARIAN, /member/titles/1/reserve", "ADMIN, /member/reservations/1/cancel",
             "MEMBER, /librarian/fines/1/payments", "ADMIN, /librarian/fines/1/payments",
             "MEMBER, /librarian/fines/1/waive", "ADMIN, /librarian/fines/1/waive",
             "ADMIN, /librarian/members/1/suspend", "LIBRARIAN, /admin/accounts",

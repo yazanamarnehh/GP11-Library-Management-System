@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('My reservations')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1>My reservations</h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <p th:if="${reservations.isEmpty()}">You have no active reservations.</p>
+    <table th:unless="${reservations.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Title</th>
+            <th>Reserved on</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${reservations}" th:with="reservation=${row.reservation}">
+            <td><a th:href="@{/catalog/titles/{id}(id=${reservation.title.id})}" th:text="${reservation.title.title}"></a></td>
+            <td th:text="${#temporals.format(reservation.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+            <td th:if="${reservation.ready}"
+                th:text="|Ready to collect until ${#temporals.format(reservation.holdExpiresAt, 'yyyy-MM-dd HH:mm')}|"></td>
+            <td th:unless="${reservation.ready}" th:text="|Waiting, number ${row.position} in the queue|"></td>
+            <td>
+                <form class="inline" method="post"
+                      th:action="@{/member/reservations/{id}/cancel(id=${reservation.id})}">
+                    <button type="submit">Cancel</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
