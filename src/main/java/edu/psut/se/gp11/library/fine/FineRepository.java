@@ -34,7 +34,7 @@ public interface FineRepository extends JpaRepository<Fine, Long> {
 
     /** Loads each fine with everything the fine pages show, in one query, the newest first (FR-29, FR-30). */
     @Query("""
-            SELECT f FROM Fine f JOIN FETCH f.loan l JOIN FETCH l.copy c JOIN FETCH c.title
+            SELECT f FROM Fine f JOIN FETCH f.member JOIN FETCH f.loan l JOIN FETCH l.copy c JOIN FETCH c.title
               LEFT JOIN FETCH f.payments p LEFT JOIN FETCH p.recordedBy LEFT JOIN FETCH f.waivedBy
              WHERE f.member.id = :memberId
              ORDER BY f.createdAt DESC, f.id DESC
