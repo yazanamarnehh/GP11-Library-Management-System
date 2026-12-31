@@ -1,5 +1,5 @@
 @startuml class-domain
-title GP11 Library Management System - Domain Class Diagram (v0.5.0-design)
+title GP11 Library Management System - Domain Class Diagram (v0.7.0-design)
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -156,8 +156,8 @@ package "fine" {
     - waiveReason : String
     - waivedAt : LocalDateTime
     + outstanding() : BigDecimal
-    + applyPayment(amount : BigDecimal) : void
-    + waive(reason : String) : void
+    + applyPayment(amount : BigDecimal, recordedBy : UserAccount) : void
+    + waive(reason : String, waivedBy : UserAccount) : void
   }
 
   class Payment {

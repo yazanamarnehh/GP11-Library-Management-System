@@ -54,7 +54,7 @@ package "Feature Packages (Controller -> Service -> Repository, NFR-06)" as pkg_
         res_svc --> res_repo
     }
 
-    package "fine [planned v0.7.0]" as pkg_fine {
+    package "fine [v0.7.0]" as pkg_fine {
         [FineController\n(FR-27..FR-30)] as fine_ctrl
         [FineService] as fine_svc
         [FineRepository /\nPaymentRepository] as fine_repo
@@ -100,6 +100,8 @@ res_svc ..> notif_svc : hold ready notice (FR-23)
 circ_svc ..> pol_svc : loan period, loan limit,\nrenewals (BR-01, BR-02, BR-03)
 res_svc ..> pol_svc : hold period (BR-06, BR-09)
 fine_svc ..> pol_svc : fine rate (BR-04, BR-05)
+fine_svc ..> mem_svc : the logged-in member (FR-30)
+fine_repo ..> circ_repo : a Fine refers to its Loan (entity only)
 
 ' ---------- Cross-cutting security ----------
 sec_cfg ..> pkg_features : enforces RBAC on every request (all packages)

@@ -130,6 +130,9 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | [Activity: login and authorisation](uml/activity-login.puml) | How every request is checked for login and role (FR-09, NFR-01) |
 | [Sequence: check out copy](uml/seq-checkout.puml) | Checks, row locks and the new loan in one transaction (FR-13, FR-14, NFR-03) |
 | [Sequence: renew loan](uml/seq-renew.puml) | Renewal checks, locks and the new due date (FR-21, BR-03) |
+| [Sequence: fine on return or loss](uml/seq-fine-return.puml) | Overdue and lost-copy fines (FR-27, FR-28) |
+| [Sequence: payment and waiver](uml/seq-fine-payment.puml) | Librarian records a payment or waives a fine (FR-29) |
+| [Fine state diagram](uml/state-fine.puml) | `UNPAID` to `PAID` or `WAIVED` (FR-29) |
 | [Activity: checkout checks](uml/activity-checkout-eligibility.puml) | Every check before a copy is lent, with its message (BR-02, BR-07) |
 | [Domain class diagram](uml/class-domain.puml) | Principal domain classes, enums, associations and multiplicities |
 | [ERD](uml/erd.puml) | PostgreSQL tables, keys, unique constraints and audit columns |
@@ -160,6 +163,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.2.0 | Members and security: login, roles, staff accounts, password change; register, search, edit, renew and suspend members |
 | v0.3.0-design | Borrowing design: UC-11–UC-14, checkout sequence, checkout checks, loan states, lending policy table |
 | v0.5.0-design | Renewals design: UC-19, renewal sequence diagram and decision table |
+| v0.7.0-design | Fines design: UC-25 to UC-28, fine sequences and states, block above 5.000 JOD |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 
