@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Member loans')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1 th:text="'Loans of ' + ${member.fullName}"></h1>
+    <p>
+        <a class="tag" th:href="@{/librarian/members/{id}(id=${member.id})}">Back to member</a>
+        <a th:href="@{/librarian/checkout(memberNumber=${member.memberNumber})}">Check out a copy</a>
+    </p>
+    <p th:if="${loans.isEmpty()}">This member has no books on loan</p>
+    <th:block th:unless="${loans.isEmpty()}">
+        <table th:replace="~{circulation/loan-table :: table(${loans}, ${today}, true)}"></table>
+    </th:block>
+</main>
+</body>
+</html>

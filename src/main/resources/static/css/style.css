@@ -28,5 +28,6 @@ button.danger { background: #a32020; }
 .message { padding: 0.6rem 1rem; border-radius: 4px; }
 .success { background: #e2f3e5; color: #14532d; }
 .error { background: #fbe4e4; color: #8a1c1c; }
+.late { color: #8a1c1c; }
 .field-error { margin: 0.2rem 0 0; color: #8a1c1c; }
 .invalid { border-color: #a32020; }

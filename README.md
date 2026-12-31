@@ -103,7 +103,8 @@ port 8080.
 2. Start the app. It creates this administrator if there is none yet.
 3. Log in as the administrator and create a librarian under "Staff accounts". Write down the temporary
    password, because it is shown only once.
-4. Log in as the librarian to manage titles and to register members.
+4. Log in as the librarian to manage titles, register members and lend books under "Check out". A member sees them
+   under "My loans".
 
 #### Load the demo books (optional)
 
@@ -158,6 +159,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.2.0-design | Members and security design: UC-05–UC-10, login and register sequences, login activity, page access rules |
 | v0.2.0 | Members and security: login, roles, staff accounts, password change; register, search, edit, renew and suspend members |
 | v0.3.0-design | Borrowing design: UC-11–UC-14, checkout sequence, checkout checks, loan states, lending policy table |
+| v0.3.0 | Borrowing: check out by member number and barcode, eligibility rules, "My loans", a member's loans |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 

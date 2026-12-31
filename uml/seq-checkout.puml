@@ -20,6 +20,7 @@ box "other packages" #EEF3FA
   participant "MemberService" as MemSvc <<service>>
   participant "CatalogService" as CatSvc <<service>>
   participant "LendingPolicyService" as PolSvc <<service>>
+  participant "UserAccountService" as AccSvc <<service>>
 end box
 database "PostgreSQL" as DB
 
@@ -32,7 +33,7 @@ activate Svc
 note right of Svc : @Transactional -\neverything below is saved\ntogether or not at all (NFR-03)
 
 Svc -> MemSvc : lockMember(memberNumber)
-MemSvc -> DB : SELECT ... FROM member WHERE member_number = ? FOR UPDATE
+MemSvc -> DB : SELECT ... FROM member WHERE member_number = ? FOR NO KEY UPDATE
 DB --> MemSvc : member row, locked until the end
 MemSvc --> Svc : Member
 
@@ -52,17 +53,18 @@ Elig --> Svc : allowed
 deactivate Elig
 
 Svc -> CatSvc : lockCopy(barcode)
-CatSvc -> DB : SELECT ... FROM book_copy WHERE barcode = ? FOR UPDATE
+CatSvc -> DB : SELECT ... FROM book_copy WHERE barcode = ? FOR NO KEY UPDATE
 DB --> CatSvc : copy row, locked until the end
 CatSvc --> Svc : BookCopy
-Svc -> Svc : check: title active,\ncopy AVAILABLE
+Svc -> Svc : copy.checkOut()\nrefused unless the title is active and the\ncopy is AVAILABLE; then status = ON_LOAN
 
 alt a check failed in any step above
   Svc --> Ctrl : throw exception with the reason
   note right of Svc : rollback: no loan,\ncopy unchanged
   Ctrl --> Browser : form with the entered values + the reason\ne.g. "Member has 5 active loans"
 else every check passed
-  Svc -> Svc : copy.checkOut()\nstatus becomes ON_LOAN
+  Svc -> AccSvc : getAccount(librarianId)
+  AccSvc --> Svc : UserAccount (who lent it, NFR-09)
   Svc -> LoanRepo : save(new Loan(copy, member, today,\npolicy.dueDateFrom(today), librarian))
   LoanRepo -> DB : INSERT INTO loan\nUPDATE book_copy SET status = 'ON_LOAN'
   Svc --> Ctrl : Loan
