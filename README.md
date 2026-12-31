@@ -11,10 +11,10 @@
 
 | Student name | Student ID |
 |---|---|
-| Yazan | 20230665 |
-| bashar  | 20230318 |
-| ibrahim | 20230761 |
-| abdalrahman | 20210833 |
+| Yazan Amarneh | 20230665 |
+| Bashar Makahleh | 20230318 |
+| Ibrahim Hammoudeh | 20230761 |
+| Abdalrahman Abu Zahra | 20210833 |
 
 ## Project overview
 
@@ -22,6 +22,8 @@
   renewals, due dates and fines.
 - **Expected final outcome:** a functional web application for catalog search and circulation
   workflows, with librarian administration and member functions.
+- **Not in v1.0.0:** reservations (FR-22–FR-26, first design in PR #25) and notifications, borrowing history,
+  reports and policy settings (FR-31–FR-34). Payments are simulated.
 - **Technology:** Java 21, Spring Boot 4.1, Maven; implementation through Claude Code (Agentic AI);
   diagrams in PlantUML/Mermaid/draw.io.
 
@@ -174,6 +176,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.5.0 | Renewals: members renew their own loans, librarians any loan, at most twice |
 | v0.7.0-design | Fines design: UC-25 to UC-28, fine sequences and states, block above 5.000 JOD |
 | v0.7.0 | Fines: late return and lost copy, payments and waivers, "My fines", block above 5.000 JOD |
+| v1.0.0 | Integrated release of v0.1.0 to v0.7.0. Reservations (v0.6.0) and notifications, reports and policy settings (v0.8.0) are not included |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 

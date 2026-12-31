@@ -100,4 +100,12 @@ tests do find the error.
 `./mvnw verify` on 2026-12-31 — 287 tests, 0 failures. The return tests now also expect the fine in the message.
 With the row lock on the fine removed in a separate copy, `FineConcurrencyTest` fails, so the test does find the error.
 
+### v1.0.0
+
+`./mvnw verify` on 2026-12-31 — 288 tests, 0 failures.
+
+Manual walkthrough with Docker Compose on the same day, with synthetic data: an existing v0.3.1 database was upgraded
+(migration V6 ran); the librarian logged in and checked out a copy (due 14 days later); a copy that was 11 days late was
+returned and the page showed a fine of 2.750 JOD (BR-04). There is no automated browser test.
+
 Docker must be running for the integration and system tests.

@@ -28,19 +28,19 @@ branch that changes its status.
 | FR-19 | UC-17; `Loan.daysOverdue()`; `seq-overdue-job`, `class-domain` | v0.4.0 | `circulation`: `CirculationController.overdueLoans()`, `LoanService.getOverdueLoans()`, `Loan.daysOverdue()` | `LoanTest`, `ReturnIntegrationTest` | Verified (PR #19) |
 | FR-20 | UC-18; `Loan.markLost()`, `BookCopy.markLost()`; `seq-mark-lost`, `state-loan`, `state-book-copy`, `class-domain` | v0.4.0 (fine in v0.7.0) | `circulation`: `CirculationController.markLost()`, `LoanService.markLost()`, `Loan.markLost()`; `catalog`: `BookCopy.markLost()` | `LoanTest`, `BookCopyTest`, `ReturnIntegrationTest`, `ReturnConcurrencyTest` | Verified (PR #19) |
 | FR-21 | UC-19; `seq-renew`, `state-loan`, `class-domain` (`Loan.renew`), decision table in architecture §3 | v0.5.0 (BR-05 in v0.7.0) | `circulation`: `CirculationController.renewLoan()` / `renewOwnLoan()`, `LoanService`, `EligibilityService.requireMayRenew()`, `Loan.renew()`; `config`: `LendingPolicy.renewedDueDateFrom()` | `LoanTest`, `LendingPolicyTest`, `EligibilityServiceTest`, `RenewalIntegrationTest`, `RenewalConcurrencyTest` | Tests pass; not merged yet |
-| FR-22 | UC Reserve title; `Reservation`; `class-domain`, `erd` | v0.6.0 | planned: `reservation` | planned | Planned |
-| FR-23 | UC Allocate hold (System); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned |
-| FR-24 | UC Expire holds (Scheduler); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned |
-| FR-25 | UC Manage my reservations | v0.6.0 | planned: `reservation` | planned | Planned |
-| FR-26 | UC Check out held copy; `state-book-copy` | v0.6.0 | planned: `reservation`, `circulation` | planned | Planned |
+| FR-22 | UC Reserve title; `Reservation`; `class-domain`, `erd` | v0.6.0 | planned: `reservation` | planned | Planned (not in v1.0.0) |
+| FR-23 | UC Allocate hold (System); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned (not in v1.0.0) |
+| FR-24 | UC Expire holds (Scheduler); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned (not in v1.0.0) |
+| FR-25 | UC Manage my reservations | v0.6.0 | planned: `reservation` | planned | Planned (not in v1.0.0) |
+| FR-26 | UC Check out held copy; `state-book-copy` | v0.6.0 | planned: `reservation`, `circulation` | planned | Planned (not in v1.0.0) |
 | FR-27 | UC-25; `seq-fine-return`, `state-fine`, `class-domain` (`LendingPolicy.overdueFine`) | v0.7.0 | `fine`: `FineService.createOverdueFine()`; `circulation`: `LoanService.returnCopy()`; `config`: `LendingPolicy.overdueFine()` | `LendingPolicyTest`, `FineIntegrationTest`, `ReturnIntegrationTest` | Tests pass; not merged yet |
 | FR-28 | UC-26; `seq-fine-return`, `state-fine` | v0.7.0 | `fine`: `FineService.createLostFine()`; `circulation`: `LoanService.markLost()` | `FineIntegrationTest`, `ReturnIntegrationTest` | Tests pass; not merged yet |
 | FR-29 | UC-27; `seq-fine-payment`, `state-fine`, `class-domain` (`Fine`, `Payment`) | v0.7.0 | `fine`: `FineController`, `FineService.recordPayment()` / `waive()`, `Fine`, `Payment` | `FineTest`, `FineIntegrationTest`, `FineConcurrencyTest` | Tests pass; not merged yet |
 | FR-30 | UC-28; `class-domain` (`Fine.outstanding`) | v0.7.0 | `fine`: `FineController.myFines()`, `FineService.getOwnFines()` | `FineIntegrationTest` | Tests pass; not merged yet |
-| FR-31 | UC Send notifications; `Notification`; `class-domain`, `erd` | v0.8.0 | planned: `notification` | planned | Planned |
-| FR-32 | UC View borrowing history | v0.8.0 | planned: `report` | planned | Planned |
-| FR-33 | UC View reports | v0.8.0 | planned: `report` | planned | Planned |
-| FR-34 | UC Configure lending policy; `class-domain` (`LendingPolicy`) | v0.8.0 | planned: `report` / config | planned | Planned |
+| FR-31 | UC Send notifications; `Notification`; `class-domain`, `erd` | v0.8.0 | planned: `notification` | planned | Planned (not in v1.0.0) |
+| FR-32 | UC View borrowing history | v0.8.0 | planned: `report` | planned | Planned (not in v1.0.0) |
+| FR-33 | UC View reports | v0.8.0 | planned: `report` | planned | Planned (not in v1.0.0) |
+| FR-34 | UC Configure lending policy; `class-domain` (`LendingPolicy`) | v0.8.0 | planned: `report` / config | planned | Planned (not in v1.0.0) |
 | NFR-04 | PostgreSQL container and catalog tables; `c4-container`, `erd`, architecture §4 | v0.1.0 | `docker-compose.yml`, `application.properties`, `db/migration/V1__...sql`, `V2__...sql` | `DatabaseConnectionTest`, `CatalogMigrationTest` | Verified for the catalog tables (PR #9) |
 | NFR-01 | `activity-login`; architecture §3 (page access table) | v0.2.0 | `security`: `SecurityConfig`, `UserAccountService` (BCrypt) | `PageAccessTest` (other roles get 403), `UserAccountServiceTest`, `WebServerTest` | Verified (PR #12) |
 | NFR-02 | `seq-catalog-search` (one query), index in `erd` | v0.1.0 | `TitleRepository`, `V2__add_catalog_index.sql` | `CatalogIntegrationTest` (10,000 copies) | Verified (PR #10) |

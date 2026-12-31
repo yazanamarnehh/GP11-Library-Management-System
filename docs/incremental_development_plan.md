@@ -27,13 +27,13 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 | v0.4.0 | Working | **Returns and overdue** | Return desk page, overdue job + list, lost copy, tests | FR-17–20; `circulation` package |
 | v0.5.0-design | Design | **Renewals** | Renewal sequence diagram, rule decision table | FR-21, BR-03; `uml/seq-renew.puml` |
 | v0.5.0 | Working | **Renewals** | Renew from member and librarian pages, tests | FR-21 |
-| v0.6.0-design | Design | **Reservations** | Reservation state diagram, queue/hold sequence diagrams, swimlane activity (reserve → return → hold → collect) | FR-22–26, BR-06/09; `uml/state-reservation.puml`, `uml/activity-reservation.puml` |
-| v0.6.0 | Working | **Reservations** | Reserve/cancel, queue, holds, expiry job, tests | FR-22–26; `reservation` package |
+| v0.6.0-design | Design | **Reservations** (not merged: PR #25) | Reservation state diagram, queue/hold sequence diagrams, swimlane activity (reserve → return → hold → collect) | FR-22–26, BR-06/09; `uml/state-reservation.puml`, `uml/activity-reservation.puml` |
+| v0.6.0 | Working | **Reservations** (not built) | Reserve/cancel, queue, holds, expiry job, tests | FR-22–26; `reservation` package |
 | v0.7.0-design | Design | **Fines** | Fine calculation sequence, fine state diagram, ERD update | FR-27–30, BR-04/05/08; `uml/seq-fine-*.puml` |
 | v0.7.0 | Working | **Fines** | Fine creation, payment/waiver, member balance, tests | FR-27–30; `fine` package |
-| v0.8.0-design | Design | **Notifications and reports** | Notification sequence, report queries, deployment view | FR-31–34; `uml/seq-notification.puml`, `uml/deployment.puml` |
-| v0.8.0 | Working | **Notifications and reports** | Notification log, dashboards, CSV export, policy settings, tests | FR-31–34; `notification`, `report` packages |
-| v1.0.0 | Release | **Integrated final release** | End-to-end system tests, final UML, report PDF, Docker Compose run | All FR/NFR; `docs/report.md`, `se_report_group_11.pdf` |
+| v0.8.0-design | Design | **Notifications and reports** (not built) | Notification sequence, report queries, deployment view | FR-31–34; `uml/seq-notification.puml`, `uml/deployment.puml` |
+| v0.8.0 | Working | **Notifications and reports** (not built) | Notification log, dashboards, CSV export, policy settings, tests | FR-31–34; `notification`, `report` packages |
+| v1.0.0 | Release | **Integrated final release** of v0.1.0–v0.7.0, without v0.6.0 and v0.8.0 | Updated documents, full test run, Docker Compose run, `dev` merged into `main` | FR-01–21, FR-27–30, NFR; all packages |
 
 ## Row details
 

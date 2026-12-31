@@ -1,7 +1,7 @@
 # Final Report — GP11 Library Management System
 
-> Exported to `se_report_group_11.pdf` (e.g. with Pandoc). The README is the first/title page.
-> To be written progressively; finalised for oral exam 2 (3 – 14 Jan 2027).
+> Not written: the updated course assessment asks for a demonstration video and presentation slides instead of a
+> PDF report. The content is in the README and the other files in `docs/`.
 
 ## 1. Introduction and problem
 ## 2. Requirements
