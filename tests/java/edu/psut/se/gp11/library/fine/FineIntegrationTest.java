@@ -120,6 +120,19 @@ class FineIntegrationTest {
     }
 
     @Test
+    void lostCopyWithAPriceOfZeroCreatesNoFine() {
+        jdbcTemplate.update("UPDATE title SET replacement_price = 0");
+        Long loanId = lend(lina, "B-1", TODAY);
+
+        loanService.markLost(loanId, librarian.getId());
+        saveAndClear();
+
+        assertThat(countFines()).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM loan WHERE id = ?", String.class, loanId))
+                .isEqualTo("LOST");
+    }
+
+    @Test
     void librarianRecordsPartAndFullPayment() throws Exception {
         Long fineId = lateFine(lina, "B-1", 8);
 

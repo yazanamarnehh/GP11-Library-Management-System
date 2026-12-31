@@ -49,7 +49,7 @@ All automated tests live in `tests/java` (configured as Maven's test source dire
 | `RenewalIntegrationTest` (9 tests) | Integration | FR-21, BR-03, BR-07, NFR-01, NFR-09 | `circulation` package, pages and PostgreSQL; one test per decision table row | v0.5.0 | Pass |
 | `RenewalConcurrencyTest` (2 tests) | Integration | FR-21, BR-03, NFR-03 | A renewal at the same moment as a second renewal or a return | v0.5.0 | Pass |
 | `FineTest` (11 cases) | Unit | FR-29, NFR-09 | `fine.Fine`: payments, waivers, outstanding amount | v0.7.0 | Pass |
-| `FineIntegrationTest` (16 cases) | Integration | FR-27–FR-30, BR-04, BR-05, BR-08, NFR-01 | `fine` package, pages and PostgreSQL | v0.7.0 | Pass |
+| `FineIntegrationTest` (17 cases) | Integration | FR-27–FR-30, BR-04, BR-05, BR-08, NFR-01 | `fine` package, pages and PostgreSQL | v0.7.0 | Pass |
 | `FineConcurrencyTest` (1 test) | Integration | FR-29, NFR-03 | Two payments of the same fine at the same moment | v0.7.0 | Pass |
 
 ## Results per increment
@@ -91,7 +91,7 @@ tests do find the error.
 
 ### v0.7.0
 
-`./mvnw verify` on 2026-12-31 — 286 tests, 0 failures. The return tests now also expect the fine in the message.
+`./mvnw verify` on 2026-12-31 — 287 tests, 0 failures. The return tests now also expect the fine in the message.
 With the row lock on the fine removed in a separate copy, `FineConcurrencyTest` fails, so the test does find the error.
 
 Docker must be running for the integration and system tests.

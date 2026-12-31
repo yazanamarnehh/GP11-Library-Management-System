@@ -54,19 +54,23 @@ else mark a loan lost (UC-18)
   Svc -> Svc : lock the copy, mark the loan lost (v0.4.0)
   Svc -> FineSvc : createLostFine(loan, librarian)
   activate FineSvc
-  FineSvc -> FineRepo : save(new Fine(LOST, replacementPrice, UNPAID))
-  note right of FineRepo
-    BR-08: instead of an overdue fine.
-    No late days are added.
-  end note
-  FineRepo -> DB : INSERT INTO fine
+  alt replacement price is more than 0
+    FineSvc -> FineRepo : save(new Fine(LOST, replacementPrice, UNPAID))
+    note right of FineRepo
+      BR-08: instead of an overdue fine.
+      No late days are added.
+    end note
+    FineRepo -> DB : INSERT INTO fine
+  else replacement price is 0
+    FineSvc -> FineSvc : no fine
+  end
   FineSvc --> Svc
   deactivate FineSvc
   Svc --> Ctrl : Loan
   deactivate Svc
   Ctrl -> FineSvc : getFineOfLoan(loanId)
   FineSvc --> Ctrl : the fine, if any
-  Ctrl --> Librarian : "<title> marked as lost" + the fine
+  Ctrl --> Librarian : "<title> marked as lost" + the fine, if any
 end
 
 note over Librarian, DB
