@@ -67,7 +67,9 @@ additions that the glossary does not define: `FineType` (`OVERDUE`, `LOST`) and 
    (decision of 2026-12-31 in `architecture.md`); the administrator can update them (FR-34).
 7. **One active reservation per member and title** (partial unique index on `reservation`). This is not stated in BR-09 explicitly; it avoids a member holding two queue places for the same title.
 8. **Money uses `numeric(8,3)` / `BigDecimal`** because BR-04 is 0.250 JOD per day (three decimals, JOD has 1000 fils).
-9. **Fields named `read` / `status` / `type`** are stored as `is_read`, `status`, `fine_type`, `notification_type` to avoid SQL reserved words.
+9. **`returned_by` and `returned_at` mean "who closed the loan, and when"** (NFR-09), for `RETURNED` and `LOST`. `return_date` is
+   set only for `RETURNED`, because a lost copy never came back (FR-17, FR-20).
+10. **Fields named `read` / `status` / `type`** are stored as `is_read`, `status`, `fine_type`, `notification_type` to avoid SQL reserved words.
 
 ## 4. Class diagram ↔ ERD consistency
 
@@ -94,9 +96,9 @@ Enums are stored as `varchar` columns (`status`, `role`, `fine_type`, `notificat
 |---|---|---|---|---|
 | — | `AVAILABLE` | Add copy | FR-03 | Unique barcode |
 | `AVAILABLE` | `ON_LOAN` | Checkout | FR-13, FR-14 | Member eligible (BR-02, BR-05, BR-07); creates `Loan` |
-| `ON_LOAN` | `AVAILABLE` | Return, no reservation waiting | FR-17 | Loan → `RETURNED`; overdue fine if late (FR-27) |
+| `ON_LOAN` | `AVAILABLE` | Return, no reservation waiting | FR-17 | `BookCopy.returnToShelf()`; loan → `RETURNED`; overdue fine if late (FR-27) |
 | `ON_LOAN` | `ON_HOLD` | Return, reservation waiting | FR-17, FR-23 | First `WAITING` reservation → `READY`, member notified |
-| `ON_LOAN` | `LOST` | Mark lost | FR-20 | Loan → `LOST`; fine = replacement price (FR-28) |
+| `ON_LOAN` | `LOST` | Mark lost | FR-20 | `BookCopy.markLost()`; loan → `LOST`; fine = replacement price (FR-28) |
 | `ON_HOLD` | `ON_LOAN` | Checkout to the `READY` reservation's member | FR-26 | Reservation → `FULFILLED` |
 | `ON_HOLD` | `ON_HOLD` | Hold expires, next `WAITING` reservation | FR-24 | Old reservation → `EXPIRED` (BR-06) |
 | `ON_HOLD` | `AVAILABLE` | Hold expires or is cancelled, queue empty | FR-24, FR-25 | |

@@ -66,7 +66,7 @@ classes and statuses follow the glossary in
 - **«include» UC-26 Charge lost copy:** marking a copy lost *always* creates the replacement-price fine.
 - **«include» UC-29 Send notifications:** allocating a hold *always* notifies the member.
 - **«extend» UC-21 Allocate hold → UC-15 Return copy:** only *when* a `WAITING` reservation exists.
-- **«extend» UC-25 Calculate overdue fine → UC-15 Return copy:** only *when* the loan is `OVERDUE`.
+- **«extend» UC-25 Calculate overdue fine → UC-15 Return copy:** only *when* the loan is late.
 - **«extend» UC-24 Check out held copy → UC-11 Check out copy:** only *when* the copy is `ON_HOLD`.
 
 ---
@@ -379,7 +379,7 @@ The rules are checked in this order, and the first one that fails gives the mess
 | 1 | BR-07 | The member is suspended | "Member is suspended" | yes | yes | yes |
 | 2 | BR-07 | Today is after the expiry date (the expiry date itself is still valid) | "Membership expired on \<date\>" | yes | yes | yes |
 | 3 | BR-02 | The member has 5 `ACTIVE` or `OVERDUE` loans | "Member has 5 active loans" | yes | no | no |
-| 4 | BR-05 | Unpaid fines are above 5.000 JOD (v0.7.0) | Defined in v0.7.0 | yes | yes | no |
+| 4 | BR-05 | Unpaid fines are above 5.000 JOD (v0.7.0; exactly 5.000 is allowed) | "Unpaid fines of \<total\> JOD are above the limit of 5.000 JOD" | yes | yes | no |
 
 Renewing does not add a loan, so BR-02 is not checked there. The numbers 5 and 5.000 come from `LendingPolicy`.
 
@@ -440,27 +440,119 @@ Renewing does not add a loan, so BR-02 is not checked there. The numbers 5 and 5
 |---|---|
 | Actors | Librarian |
 | Related requirements | FR-17, NFR-03, NFR-09 |
-| Extended by | UC-21 Allocate hold [a `WAITING` reservation exists]; UC-25 Calculate overdue fine [loan is `OVERDUE`] |
+| Extended by | UC-21 Allocate hold [a `WAITING` reservation exists]; UC-25 Calculate overdue fine [the loan is late] |
 | Increment | v0.4.0 (extensions in v0.6.0 and v0.7.0) |
 | Preconditions | The librarian is logged in; the copy has an `ACTIVE` or `OVERDUE` loan. |
 | Postconditions | The loan is `RETURNED` with a return date; the copy is `AVAILABLE` or `ON_HOLD`; a fine exists if the loan was late. |
 
 **Main success scenario**
 
-1. The librarian scans or types the barcode of the returned copy.
-2. The system finds the copy's open loan.
-3. The system closes the loan: status `RETURNED`, return date = today, recording who and when.
+1. The librarian opens "Return" and scans or types the barcode of the copy. The member number is not needed.
+2. The system finds the copy's active loan (`ACTIVE` or `OVERDUE`).
+3. The system closes the loan: status `RETURNED`, return date = today, recording who and when (NFR-09).
 4. The system sets the copy to `AVAILABLE`.
-5. The system shows a confirmation with the member's name and the title.
+5. The system shows a confirmation with the title and the member's name. The form is empty for the next book.
+
+Diagrams: [`seq-return`](../uml/seq-return.puml), [`state-loan`](../uml/state-loan.puml).
 
 **Alternative / exception flows**
 
-- 2a. No open loan for this copy → "This copy is not on loan".
-- 3a. The loan was `OVERDUE` → **extend UC-25**: the system creates a fine of 0.250 JOD per day late,
-  capped at the replacement price (BR-04, FR-27), and shows it.
-- 4a. The title has a `WAITING` reservation → **extend UC-21**: instead of `AVAILABLE`, the copy
+- 1a. Barcode not found → "Copy not found". The barcode stays in the form.
+- 2a. No active loan for this copy → "This copy is not on loan".
+- 2b. The member is suspended or the membership expired → the return continues. BR-07 only stops borrowing,
+  renewing and reserving.
+- 3a. The return date is after the due date → the confirmation also says "N days late". From v0.7.0, **extend
+  UC-25**: the system creates a fine of 0.250 JOD per day late, capped at the replacement price (BR-04, FR-27),
+  and shows it. Lateness is calculated from the dates, so it is correct before the daily job has run.
+- 3b. Two librarians return the same copy at the same moment → the second one sees "This copy is not on loan".
+- 4a. The title has a `WAITING` reservation (from v0.6.0) → **extend UC-21**: instead of `AVAILABLE`, the copy
   becomes `ON_HOLD` for the first reservation in the queue, that reservation becomes `READY`, and the
   member is notified (FR-23). The confirmation tells the librarian to put the copy on the hold shelf.
+
+---
+
+### UC-16 Detect overdue loans
+
+| Field | Value |
+|---|---|
+| Actors | Scheduler; Librarian (starts the same check by hand) |
+| Related requirements | FR-18 |
+| Increment | v0.4.0 |
+| Preconditions | The application is running. |
+| Postconditions | Every `ACTIVE` loan with a due date before today is `OVERDUE`. |
+
+**Main success scenario**
+
+1. Every day at 00:05 the scheduler starts the check.
+2. The system changes every `ACTIVE` loan whose due date is before today to `OVERDUE`.
+3. The system writes the number of changed loans to the log.
+
+Diagram: [`seq-overdue-job`](../uml/seq-overdue-job.puml).
+
+**Alternative / exception flows**
+
+- 1a. The application was not running at 00:05 → the same check runs once when it starts.
+- 1b. A librarian chooses "Check now" on the overdue page → the same check runs, and the page shows how many
+  loans were marked.
+- 2a. The due date is today → the loan is still on time and does not change.
+- 2b. The check runs again on the same day → nothing changes.
+- 2c. A copy is returned at the same moment → its loan stays `RETURNED`.
+
+---
+
+### UC-17 View overdue loans
+
+| Field | Value |
+|---|---|
+| Actors | Librarian |
+| Related requirements | FR-19 |
+| Increment | v0.4.0 |
+| Preconditions | The librarian is logged in. |
+| Postconditions | None: the page only reads. |
+
+**Main success scenario**
+
+1. The librarian opens "Overdue".
+2. The system lists the `OVERDUE` loans, the longest overdue first: member name and number, phone, title,
+   barcode, due date and days overdue.
+
+Diagram: [`seq-overdue-job`](../uml/seq-overdue-job.puml).
+
+**Alternative / exception flows**
+
+- 2a. No overdue loans → "No overdue loans".
+
+---
+
+### UC-18 Mark copy lost
+
+| Field | Value |
+|---|---|
+| Actors | Librarian |
+| Related requirements | FR-20, NFR-03, NFR-09 |
+| Includes | UC-26 Charge lost copy (from v0.7.0) |
+| Increment | v0.4.0 (fine in v0.7.0) |
+| Preconditions | The librarian is logged in; the loan is `ACTIVE` or `OVERDUE`. |
+| Postconditions | The loan and the copy are `LOST`; who and when are recorded. The return date stays empty. |
+
+**Main success scenario**
+
+1. The librarian finds the loan in the member's loans (UC-14) or in the overdue list (UC-17).
+2. The librarian chooses "Mark as lost" and confirms, because a lost loan cannot be opened again.
+3. The system checks that this loan is still the copy's active loan.
+4. The system sets the loan and the copy to `LOST`, recording who and when (NFR-09).
+5. The system shows a confirmation with the title.
+
+Diagram: [`seq-mark-lost`](../uml/seq-mark-lost.puml).
+
+**Alternative / exception flows**
+
+- 2a. The librarian does not confirm → nothing changes.
+- 3a. No loan with this id → "Loan not found".
+- 3b. The loan was closed after the page was opened → "This loan is already closed". If the copy was lent again
+  in the meantime, the new loan does not change.
+- 4a. From v0.7.0 → **include UC-26**: the system creates a fine equal to the replacement price (BR-08, FR-28).
+- 5a. The copy is found later → the librarian sets it back to `AVAILABLE` (UC-04). The loan stays `LOST`.
 
 ---
 
@@ -469,28 +561,33 @@ Renewing does not add a loan, so BR-02 is not checked there. The numbers 5 and 5
 | Field | Value |
 |---|---|
 | Actors | Member (own loans), Librarian (any loan) |
-| Related requirements | FR-21, BR-03, BR-05, BR-07 |
+| Related requirements | FR-21, BR-03, BR-05, BR-07, NFR-01, NFR-09 |
 | Includes | UC-12 Verify member eligibility |
-| Increment | v0.5.0 |
-| Preconditions | The user is logged in; the loan is `ACTIVE` or `OVERDUE`. |
-| Postconditions | The loan's due date = renewal date + 14 days, renewal count increased by 1, status `ACTIVE`. |
+| Increment | v0.5.0 (BR-05 in v0.7.0, reservations in v0.6.0) |
+| Sequence diagram | [`uml/seq-renew.puml`](../uml/seq-renew.puml) |
+| Preconditions | The user is logged in and the loan is in the list on the screen. |
+| Postconditions | Due date = renewal date + 14 days, renewal count + 1, status `ACTIVE`, and who renewed and when are stored. After a refusal nothing changes. |
 
 **Main success scenario**
 
-1. The member opens "My loans" (or the librarian opens the member's loans).
+1. The member opens "My loans", or the librarian opens a member's loans.
 2. The user chooses "Renew" on a loan.
-3. The system verifies eligibility (**include UC-12**): not suspended/expired (BR-07), fines ≤ 5.000 JOD (BR-05).
-4. The system checks that the loan has been renewed fewer than 2 times (BR-03).
-5. The system checks that no **other** member has a `WAITING` reservation for this title (BR-03).
-6. The system sets the new due date to today + 14 days and increases the renewal count.
-7. The system shows the new due date.
+3. The system checks that the loan is `ACTIVE` or `OVERDUE`.
+4. The system verifies eligibility (**include UC-12**): not suspended or expired (BR-07), and from v0.7.0
+   unpaid fines not above 5.000 JOD (BR-05).
+5. The system checks that the loan has been renewed fewer than 2 times (BR-03).
+6. The system sets the due date to today + 14 days, increases the renewal count and makes the loan `ACTIVE`.
+7. The system shows the title and the new due date.
 
 **Alternative / exception flows**
 
-- 1a. A member tries to renew a loan that is not theirs → refused (access denied, NFR-01).
-- 3a. Eligibility fails → refused with the reason.
-- 4a. Already renewed 2 times → "Maximum renewals reached".
-- 5a. Another member is waiting → "This title is reserved by another member".
+- 2a. A member sends the address of a loan that is not theirs → access denied (NFR-01).
+- 2b. No loan with this id → "Loan not found".
+- 3a. The loan is already returned or lost → "Only an active or overdue loan can be renewed".
+- 4a. The member is suspended or the membership expired → the message of UC-12.
+- 5a. Already renewed 2 times → "Maximum renewals reached".
+- 5b. Another member has a `WAITING` reservation for the title (added with v0.6.0) → "This title is reserved by
+  another member".
 
 ---
 
@@ -524,33 +621,111 @@ Renewing does not add a loan, so BR-02 is not checked there. The numbers 5 and 5
 
 ---
 
+### UC-25 Calculate overdue fine
+
+| Field | Value |
+|---|---|
+| Actors | System |
+| Related requirements | FR-27, BR-04, NFR-09 |
+| Extends | UC-15 Return copy [the loan is late] |
+| Increment | v0.7.0 |
+| Sequence diagram | [`uml/seq-fine-return.puml`](../uml/seq-fine-return.puml) |
+| Preconditions | A copy is being returned. |
+| Postconditions | A late loan has one `UNPAID` fine of type `OVERDUE`; a loan returned on time has none. |
+
+**Main success scenario**
+
+1. The system counts the days late: return date - due date.
+2. The system multiplies them by 0.250 JOD and limits the result to the title's replacement price (BR-04).
+3. The system creates the fine with who recorded the return and when, in the same transaction as the return.
+4. The system shows the fine with the return confirmation.
+
+**Alternative / exception flows**
+
+- 1a. Returned on or before the due date → no fine.
+- 2a. The result is 0 → no fine.
+
+---
+
+### UC-26 Charge lost copy
+
+| Field | Value |
+|---|---|
+| Actors | System |
+| Related requirements | FR-28, BR-08, NFR-09 |
+| Included by | UC-18 Mark copy lost |
+| Increment | v0.7.0 |
+| Sequence diagram | [`uml/seq-fine-return.puml`](../uml/seq-fine-return.puml) |
+| Preconditions | A loan is being marked lost. |
+| Postconditions | The loan has one `UNPAID` fine of type `LOST`. |
+
+**Main success scenario**
+
+1. The system takes the title's replacement price.
+2. The system creates the fine with who marked the loan lost and when, in the same transaction.
+3. The system shows the fine with the confirmation.
+
+**Alternative / exception flows**
+
+- 1a. The replacement price is 0 → no fine.
+- The loan was already late → there is still only the `LOST` fine, with no late days added (BR-08).
+
+---
+
 ### UC-27 Record payment / waive fine
 
 | Field | Value |
 |---|---|
 | Actors | Librarian |
-| Related requirements | FR-29, FR-30, BR-05, NFR-09 |
+| Related requirements | FR-29, BR-05, NFR-09 |
 | Increment | v0.7.0 |
+| Diagrams | [`uml/seq-fine-payment.puml`](../uml/seq-fine-payment.puml), [`uml/state-fine.puml`](../uml/state-fine.puml) |
 | Preconditions | The librarian is logged in; the member has at least one `UNPAID` fine. |
-| Postconditions | A `Payment` is recorded and the fine's outstanding amount is reduced (status `PAID` when zero), or the fine is `WAIVED` with a reason. |
+| Postconditions | A `Payment` is recorded and the outstanding amount is smaller (`PAID` when zero), or the fine is `WAIVED` with a reason. |
 
 **Main success scenario (payment)**
 
 1. The librarian searches for the member (UC-08) and opens their fines.
-2. The system shows each unpaid fine with its amount, amount paid so far and outstanding amount.
-3. The librarian selects a fine and enters the amount received in cash (simulated payment, A4).
-4. The system checks that the amount is greater than 0 and not more than the outstanding amount.
-5. The system records the payment with amount, date and the librarian who recorded it (NFR-09).
-6. If the outstanding amount is now 0, the system sets the fine to `PAID`.
-7. The system shows the updated balance.
+2. The system shows each fine with its amount, amount paid, outstanding amount and status, and the balance.
+3. The librarian enters the amount received for an unpaid fine (simulated payment, A4).
+4. The system checks that the amount is more than 0 and not more than the outstanding amount.
+5. The system records the payment with amount, time and librarian (NFR-09).
+6. If nothing is owed any more, the fine becomes `PAID`.
+7. The system shows the new balance.
 
 **Alternative / exception flows**
 
-- 4a. Amount ≤ 0 or more than outstanding → "Invalid amount".
-- 6a. Partial payment → the fine stays `UNPAID` with a smaller outstanding amount.
-- E1. **Waive fine:** the librarian chooses "Waive" and must enter a reason; the system sets the fine
-  to `WAIVED` and records who waived it and why. An empty reason is refused.
-- Note: once the member's unpaid total is ≤ 5.000 JOD, they can borrow and renew again (BR-05).
+- 4a. The amount is 0 or less, has more than 3 decimals, or is more than outstanding → "Invalid amount".
+- 4b. The fine is already `PAID` or `WAIVED` → "This fine is already paid or waived".
+- 6a. Part payment → the fine stays `UNPAID` with a smaller outstanding amount.
+- E1. **Waive fine:** the librarian enters a reason (at most 255 characters) and chooses "Waive". The fine
+  becomes `WAIVED`, storing who, when and why. Without a reason: "A waiver needs a reason"; with a longer one: "A
+  reason can be at most 255 characters". Payments already
+  made stay recorded.
+- E2. **A lost copy turns up:** the librarian waives its `LOST` fine with a reason such as "Book found". The
+  system does not cancel it automatically. A fine that is already `PAID` stays paid: there are no refunds.
+
+---
+
+### UC-28 View my fines
+
+| Field | Value |
+|---|---|
+| Actors | Member |
+| Related requirements | FR-30, NFR-01 |
+| Increment | v0.7.0 |
+| Preconditions | The member is logged in. |
+| Postconditions | Nothing is changed. |
+
+**Main success scenario**
+
+1. The member opens "My fines".
+2. The system finds the member from the login, never from the address.
+3. The system shows the outstanding balance and each fine with its title, type, amount, status and payments.
+
+**Alternative / exception flows**
+
+- 3a. The member has no fines → "You have no fines" and a balance of 0.000 JOD.
 
 ---
 

@@ -136,12 +136,97 @@ must lock it first as well: changing its status by hand (`FR-04`), deactivating 
 the return. Otherwise a librarian who sets a copy to `DAMAGED` during a checkout could overwrite `ON_LOAN`. The
 partial unique index `uq_loan_active_copy` is the second protection.
 
+### Returns and overdue design (v0.4.0)
+
+See [seq-return](../uml/rendered/seq-return.png), [seq-overdue-job](../uml/rendered/seq-overdue-job.png),
+[seq-mark-lost](../uml/rendered/seq-mark-lost.png) and [state-loan](../uml/rendered/state-loan.png).
+
+| Address | Page or action | Role |
+|---|---|---|
+| `/librarian/return` | Return a copy by barcode (`FR-17`) | `LIBRARIAN` |
+| `/librarian/overdue` | Overdue loans (`FR-19`) | `LIBRARIAN` |
+| `/librarian/overdue/check` (POST) | "Check now": run the overdue check (`FR-18`) | `LIBRARIAN` |
+| `/librarian/loans/{loanId}/lost` (POST) | Mark a loan as lost (`FR-20`) | `LIBRARIAN` |
+
+No migration is needed: V4 already created the return columns of `loan`.
+
+**Locks (`NFR-03`):** return and mark-lost lock only the copy row, and then read its active loan. They change
+nothing that depends on the member, so they do not lock the member row. Checkout locks the member first and the
+copy second, so these actions cannot block each other forever.
+
+**Overdue check:** `OverdueScheduler` calls `LoanService.markOverdueLoans()` every day at 00:05 and once when the
+application starts. It is one `UPDATE` that changes only `ACTIVE` loans with a due date before today, so it can
+run again safely. If a copy is returned at the same moment, PostgreSQL waits, checks the status again and
+skips that loan.
+
+**Later increments** add one call each, inside the same transaction: v0.6.0 in `returnCopy()` (hold, `FR-23`) and
+v0.7.0 in `returnCopy()` and `markLost()` (fines, `FR-27`, `FR-28`).
+
+### Renewal design (v0.5.0)
+
+See [seq-renew](../uml/rendered/seq-renew.png) and [state-loan](../uml/rendered/state-loan.png).
+
+| Address (POST) | Action | Role |
+|---|---|---|
+| `/member/loans/{loanId}/renew` | Renew one of my loans | `MEMBER` |
+| `/librarian/loans/{loanId}/renew` | Renew any member's loan | `LIBRARIAN` |
+
+The "Renew" button is on "My loans" and on the librarian's list of a member's loans. It is always shown, so that
+a refused user learns the reason. The librarian's list also shows how often each loan was renewed, and by whom
+and when the last time (`NFR-09`).
+
+**Decision table of renewals** (`FR-21`). The rules are checked from R1 downwards and the first one that applies
+gives the message. "-" means the value does not matter. Each row becomes a test.
+
+| Row | Loan status | Suspended | Membership expired | Unpaid fines above 5.000 | Renewals used | Another member waiting | Result |
+|---|---|---|---|---|---|---|---|
+| R1 | `RETURNED` or `LOST` | - | - | - | - | - | "Only an active or overdue loan can be renewed" |
+| R2 | `ACTIVE` / `OVERDUE` | yes | - | - | - | - | "Member is suspended" |
+| R3 | `ACTIVE` / `OVERDUE` | no | yes | - | - | - | "Membership expired on \<date\>" |
+| R4 (v0.7.0) | `ACTIVE` / `OVERDUE` | no | no | yes | - | - | "Unpaid fines of \<total\> JOD are above the limit of 5.000 JOD" |
+| R5 | `ACTIVE` / `OVERDUE` | no | no | no | 2 | - | "Maximum renewals reached" |
+| R6 (v0.6.0) | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | yes | "This title is reserved by another member" |
+| R7 | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | no | Renewed: due today + 14, `ACTIVE` |
+
+Before the table, a member who names another member's loan gets "access denied" (403). To check this and to know
+what to lock, `LoanRepository.findRenewalTarget()` first reads only the member number, the member's account and
+the barcode (`RenewalTarget`). The loan itself is read after the locks.
+
+### Fines design (v0.7.0)
+
+See [seq-fine-return](../uml/rendered/seq-fine-return.png), [seq-fine-payment](../uml/rendered/seq-fine-payment.png)
+and [state-fine](../uml/rendered/state-fine.png).
+
+| Address | Page or action | Role |
+|---|---|---|
+| `/member/fines` | My fines and balance (`FR-30`) | `MEMBER` |
+| `/librarian/members/{id}/fines` | A member's fines, with pay and waive (`FR-29`) | `LIBRARIAN` |
+| `/librarian/fines/{fineId}/payments` (POST) | Record a payment | `LIBRARIAN` |
+| `/librarian/fines/{fineId}/waive` (POST) | Waive a fine | `LIBRARIAN` |
+
+The tables `fine` and `payment` of [erd](../uml/rendered/erd.png) are created by
+`V6__create_fine_and_payment_tables.sql`. `V5` is reserved for reservations; if `V6` is merged first, `V5` needs a
+higher number.
+
+**Fine amounts** (`BR-04`, `BR-08`): an overdue fine is `min(days late * 0.250, replacement price)` and a lost
+copy costs the replacement price instead. An amount of 0 creates no fine. Money is `BigDecimal` with 3 decimals.
+The outstanding amount is not stored: it is the fine amount minus its payments, and 0 when waived.
+
+**Blocking** (`BR-05`): `EligibilityService` asks `FineService` for the member's unpaid total, so checkout and
+renewal share one check. A total of exactly 5.000 JOD is allowed, 5.001 is refused.
+
+**Packages:** `circulation` calls `FineService` after a return, after marking a loan lost and in the eligibility
+check. The unpaid total is added up by the database (`FineRepository.sumOutstanding()`), without loading entities,
+because checkout asks for it before the copy is locked. `FineService` calls no `circulation` service; `Fine` only refers to the `Loan` entity, to know the book and
+the due date.
+
 ### Key dependencies between packages
 
 Services call each other only in the directions shown in the component diagram:
 `circulation` → `catalog` (copy status), `member` (`BR-07`), `security` (who lent the copy, `NFR-09`), `reservation` (allocate a hold on
 return, `FR-23`), `fine` (overdue/lost fines, unpaid total) and `config` (policy); `reservation` → `member`
-(`BR-07`), `notification` (hold-ready notice) and `config`; `fine` → `config`; `member` → `security` (creates the `MEMBER`
+(`BR-07`), `notification` (hold-ready notice) and `config`; `fine` → `config`, `member` (the logged-in
+member, `FR-30`) and `security` (who paid or waived, `NFR-09`); `member` → `security` (creates the `MEMBER`
 account, `FR-07`). Hold allocation is a reservation responsibility; `notification` never decides
 business outcomes, it only records and shows messages.
 
@@ -206,4 +291,15 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | A copy of a deactivated title cannot be lent | FR-02 forbids deactivating a title with a copy on loan, so lending one afterwards would break the same rule (FR-13) | activity-checkout-eligibility |
 | 2026-12-31 | When several rules fail, only the first is shown | One clear message; FR-13 asks for the reason. Limitation: a second problem is seen only after the first is solved | activity-checkout-eligibility |
 | 2026-12-31 | Changing a password ends the user's other sessions | Nobody may stay logged in with the old password (Ibrahim's review of PR #12, FR-12, NFR-01) | — |
-
+| 2026-12-31 | The overdue check runs at 00:05, once when the application starts, and with a "Check now" button | A laptop is usually off at midnight, and the demo cannot wait for it (FR-18) | seq-overdue-job |
+| 2026-12-31 | The overdue list shows loans with status `OVERDUE`; days late are always calculated from the due date | One status for the list, and a late return is correct even before the check has run (FR-17, FR-19) | seq-overdue-job, seq-return |
+| 2026-12-31 | A loan is marked lost by its id, and only while it is still the copy's active loan | On an old page the copy may already be lent to someone else, whose loan must not change (FR-20) | seq-mark-lost |
+| 2026-12-31 | `returned_by` and `returned_at` store who closed a loan and when, also when it is lost; `return_date` is then empty | NFR-09 without a new migration; the copy never came back, so there is no return date | class-domain, erd |
+| 2026-12-31 | `Loan.renew()` also receives today's date and the account that renews | The loan must store who renewed and when (NFR-09), and tests can choose the date | class-domain, seq-renew |
+| 2026-12-31 | Renewal locks the member row, then the copy row, then reads the loan | Same order as checkout: two clicks cannot both use the last renewal, and a return cannot run in between | seq-renew |
+| 2026-12-31 | Renewing an overdue loan is allowed and creates no fine for the days already late (FR-21, BR-04: a fine is created at return). Kept for now | Decided by Bashar Makahleh: changing it needs a new FR-21 and there is no time. The team should still be told | seq-renew, state-loan |
+| 2026-12-31 | A late return is found from the dates, not from the status `OVERDUE` | The daily job may not have run yet, and the member still owes the days | seq-fine-return |
+| 2026-12-31 | The outstanding amount is calculated from the payments, not stored | One value cannot disagree with the payments | erd, class-domain |
+| 2026-12-31 | A payment or waiver locks the fine row | Two librarians cannot together take more than is owed | seq-fine-payment |
+| 2026-12-31 | `fine` refers to the `Loan` entity although `circulation` calls `FineService` | The class diagram links a fine to its loan; no two services call each other | component, class-domain |
+| 2026-12-31 | When a lost copy turns up, the librarian waives its fine by hand; a paid fine is not refunded | Decided by Bashar Makahleh. Waiving already exists, so no new requirement is needed | seq-fine-payment, state-fine |

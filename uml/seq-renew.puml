@@ -1,0 +1,91 @@
+@startuml seq-renew
+' Sequence diagram - UC-19 Renew loan (FR-21, BR-03) - v0.5.0-design
+' Class names match uml/class-domain.puml and uml/component.puml.
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+autonumber
+
+title Sequence - UC-19 Renew loan (FR-21, BR-03)
+
+actor "Member or Librarian" as User
+participant "Web browser" as Browser
+box "circulation package" #F5F5F5
+  participant "CirculationController" as Ctrl <<controller>>
+  participant "LoanService" as Svc <<service>>
+  participant "EligibilityService" as Elig <<service>>
+  participant "LoanRepository" as LoanRepo <<repository>>
+  participant "Loan" as Loan <<entity>>
+end box
+box "other packages" #EEF3FA
+  participant "MemberService" as MemSvc <<service>>
+  participant "CatalogService" as CatSvc <<service>>
+  participant "LendingPolicyService" as PolSvc <<service>>
+  participant "UserAccountService" as AccSvc <<service>>
+end box
+database "PostgreSQL" as DB
+
+User -> Browser : choose "Renew" on a loan
+Browser -> Ctrl : POST /member/loans/{loanId}/renew\nor /librarian/loans/{loanId}/renew
+activate Ctrl
+note right of Ctrl : the account id comes\nfrom the login
+Ctrl -> Svc : renewOwnLoan(loanId, accountId)\nor renewLoan(loanId, accountId)
+activate Svc
+note right of Svc : @Transactional
+
+Svc -> LoanRepo : findRenewalTarget(loanId)
+LoanRepo --> Svc : member number, member's account, barcode
+alt no loan with this id
+  Svc --> Ctrl : LoanNotFoundException (404)
+else a member renews a loan that is not theirs
+  Svc --> Ctrl : AccessDeniedException (403)
+end
+
+Svc -> MemSvc : lockMember(memberNumber)
+MemSvc -> DB : SELECT ... FROM member ... FOR NO KEY UPDATE
+MemSvc --> Svc : Member
+Svc -> CatSvc : lockCopy(barcode)
+CatSvc -> DB : SELECT ... FROM book_copy ... FOR NO KEY UPDATE
+CatSvc --> Svc : BookCopy
+Svc -> LoanRepo : findById(loanId)
+note right of LoanRepo : read after the locks,\nso the state is current
+LoanRepo --> Svc : Loan
+
+Svc -> Svc : check: loan is ACTIVE or OVERDUE
+Svc -> PolSvc : getPolicy()
+PolSvc --> Svc : LendingPolicy (2 renewals, 14 days)
+Svc -> Elig : requireMayRenew(member, policy, today)
+Elig -> MemSvc : requireEligible(member, today)
+note right of MemSvc : BR-07: not suspended,\nnot expired\nthen BR-05: unpaid fines\n(FineService, v0.7.0)
+
+Svc -> AccSvc : getAccount(accountId)
+AccSvc --> Svc : UserAccount (user)
+Svc -> Loan : renew(policy, today, user)
+activate Loan
+Loan -> Loan : check: renewalCount < 2 (BR-03)
+note right of Loan
+  dueDate = today + 14
+  renewalCount + 1
+  status = ACTIVE
+  lastRenewedBy / lastRenewedAt (NFR-09)
+end note
+deactivate Loan
+
+alt a check failed
+  Svc --> Ctrl : throw exception with the reason
+  note right of Svc : rollback: loan unchanged
+  Ctrl --> Browser : redirect to the loan list + the reason
+else renewed
+  Svc --> Ctrl : Loan
+  Ctrl --> Browser : redirect to the loan list\n+ "Renewed <title>, now due <date>"
+end
+deactivate Svc
+deactivate Ctrl
+Browser --> User : new due date or reason
+
+note over User, DB
+  Member first, copy second: the same lock order as checkout (seq-checkout), so two clicks cannot both use the last renewal,
+  and a return of the same copy cannot run in the middle of a renewal.
+end note
+
+@enduml

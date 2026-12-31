@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Shared by "My loans" and a member's loans. showLibrarian adds who lent the copy and when (NFR-09). -->
+<!-- Shared by "My loans" and a member's loans. The "Renew" button is always there, so that a refused user
+     learns the reason (FR-21). showLibrarian adds who lent and renewed the copy and when (NFR-09), and the
+     "Mark as lost" button (FR-20). -->
 <table th:fragment="table(loans, today, showLibrarian)">
     <thead>
     <tr>
@@ -11,6 +13,8 @@
         <th>Due date</th>
         <th>Days remaining</th>
         <th th:if="${showLibrarian}">Checked out by</th>
+        <th th:if="${showLibrarian}">Renewals</th>
+        <th>Action</th>
     </tr>
     </thead>
     <tbody>
@@ -24,8 +28,29 @@
         <td th:if="${days < 0}"><strong class="late" th:text="${-days} + (${days == -1} ? ' day' : ' days') + ' overdue'"></strong></td>
         <td th:if="${showLibrarian}"
             th:text="${loan.checkedOutBy.email} + ', ' + ${#temporals.format(loan.checkedOutAt, 'yyyy-MM-dd HH:mm')}"></td>
+        <td th:if="${showLibrarian}" th:text="${loan.renewalCount == 0} ? '0' : ${loan.renewalCount} + ', last by '
+            + ${loan.lastRenewedBy.email} + ', ' + ${#temporals.format(loan.lastRenewedAt, 'yyyy-MM-dd HH:mm')}"></td>
+        <td>
+            <form class="inline" method="post" th:action="${showLibrarian}
+                  ? @{/librarian/loans/{id}/renew(id=${loan.id})} : @{/member/loans/{id}/renew(id=${loan.id})}">
+                <input type="hidden" name="memberId" th:if="${showLibrarian}" th:value="${loan.member.id}">
+                <button type="submit">Renew</button>
+            </form>
+            <!--/* th:if on its own element: on the same one, th:replace would run first and ignore it */-->
+            <th:block th:if="${showLibrarian}">
+                <form th:replace="~{:: lostButton(${loan}, ${loan.member.id})}"></form>
+            </th:block>
+        </td>
     </tr>
     </tbody>
 </table>
+
+<!-- memberId: the member's page to go back to, or null to go back to the overdue list -->
+<form th:fragment="lostButton(loan, memberId)" class="inline" method="post"
+      th:action="@{/librarian/loans/{id}/lost(id=${loan.id})}"
+      onsubmit="return confirm('Mark this copy as lost? The loan is closed and cannot be opened again.')">
+    <input type="hidden" name="memberId" th:if="${memberId != null}" th:value="${memberId}">
+    <button class="danger" type="submit">Mark as lost</button>
+</form>
 </body>
 </html>

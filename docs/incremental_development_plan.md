@@ -23,7 +23,7 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 | v0.3.0-design | Design | **Borrowing (checkout)** | Checkout sequence diagram, loan state diagram, eligibility activity diagram, UC-11–UC-14 descriptions | FR-13–16, NFR-03/09, BR-01/02/07; `uml/seq-checkout.puml`, `uml/state-loan.puml`, `uml/activity-checkout-eligibility.puml` |
 | v0.3.0 | Working | **Borrowing (checkout)** | Checkout desk page, member "My loans", a member's loans, rule and concurrency tests | FR-13–16; `circulation`, `config` packages |
 | v0.3.1 | Fix | **Members and security**: password change ends the user's other sessions | Fixed code, new test | FR-12, NFR-01; `security` package |
-| v0.4.0-design | Design | **Returns and overdue** | Return sequence diagram, scheduler design, updated loan state diagram | FR-17–20; `uml/seq-return.puml` |
+| v0.4.0-design | Design | **Returns and overdue** | Return, overdue check and mark-lost sequence diagrams, UC-15–UC-18 descriptions | FR-17–20, NFR-03/09; `uml/seq-return.puml`, `uml/seq-overdue-job.puml`, `uml/seq-mark-lost.puml`, `uml/state-loan.puml` |
 | v0.4.0 | Working | **Returns and overdue** | Return desk page, overdue job + list, lost copy, tests | FR-17–20; `circulation` package |
 | v0.5.0-design | Design | **Renewals** | Renewal sequence diagram, rule decision table | FR-21, BR-03; `uml/seq-renew.puml` |
 | v0.5.0 | Working | **Renewals** | Renew from member and librarian pages, tests | FR-21 |
@@ -69,8 +69,12 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 
 ### v0.4.0-design / v0.4.0 — Returns and overdue
 - **Main question:** Are returns recorded correctly and are overdue loans detected automatically?
-- **Tools:** Spring `@Scheduled`, manual trigger endpoint for demo.
-- **Acceptance criteria:** FR-17–20; scheduler marks overdue loans; overdue list correct; lost copy handled.
+- **Tools:** Spring `@Scheduled`, "Check now" button for the demo.
+- **Acceptance criteria:** FR-17–20; every refusal in UC-15 and UC-18 has a test and a clear message; the overdue
+  check is tested on the due date (still on time) and one day later, and changes nothing when it runs again; the
+  overdue list shows member, title and days overdue; an old page cannot mark another member's loan as lost; two
+  returns of the same copy at the same moment close the loan once (NFR-03); who and when are stored (NFR-09).
+- **Not included:** holds on return (v0.6.0) and fines (v0.7.0).
 
 ### v0.5.0-design / v0.5.0 — Renewals
 - **Main question:** Can loans be extended within the renewal policy?
