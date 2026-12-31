@@ -1,0 +1,81 @@
+
+@startuml seq-reservation
+title GP11 Library Management System - Create Reservation (v0.6.0)
+
+autonumber
+
+actor Member
+boundary ReservationController
+control ReservationService
+entity MemberService
+entity TitleRepository
+entity BookCopyRepository
+entity LoanRepository
+entity ReservationRepository
+database PostgreSQL
+
+Member -> ReservationController : reserve(titleId)
+ReservationController -> ReservationService : reserve(titleId, accountId)
+
+ReservationService -> MemberService : get eligible member
+MemberService --> ReservationService : Member
+
+ReservationService -> TitleRepository : find active title(titleId)
+TitleRepository --> ReservationService : Title
+
+ReservationService -> BookCopyRepository : check AVAILABLE copies
+BookCopyRepository --> ReservationService : availability
+
+alt AVAILABLE copy exists
+    ReservationService --> ReservationController : reject reservation
+    ReservationController --> Member : Show reason
+else No AVAILABLE copy
+    ReservationService -> LoanRepository : check member active loan for title
+    LoanRepository --> ReservationService : loan exists?
+
+    alt Member already has active loan
+        ReservationService --> ReservationController : reject reservation
+        ReservationController --> Member : Show reason
+    else No active loan
+        ReservationService -> ReservationRepository : check active reservation
+        ReservationRepository --> ReservationService : existing reservation?
+
+        alt WAITING or READY reservation exists
+            ReservationService --> ReservationController : reject duplicate
+            ReservationController --> Member : Show reason
+        else No active reservation
+            ReservationService -> ReservationRepository : count member active reservations
+            ReservationRepository --> ReservationService : count
+
+            alt Count >= 3
+                ReservationService --> ReservationController : reject reservation limit
+                ReservationController --> Member : Show reason
+            else Count < 3
+                ReservationService -> ReservationRepository : save WAITING reservation
+                ReservationRepository -> PostgreSQL : INSERT reservation
+                PostgreSQL --> ReservationRepository : reservation saved
+                ReservationRepository --> ReservationService : Reservation
+                ReservationService --> ReservationController : reservation created
+                ReservationController --> Member : Show confirmation and queue position
+            end
+        end
+    end
+end
+
+@enduml
+note over ReservationService, PostgreSQL
+  Reservation creation runs in one transaction.
+
+  Lock order:
+  1. Lock Member before checking the
+     maximum active reservation count.
+  2. Lock Title before checking copy
+     availability and creating reservation.
+
+  FIFO queue ordering:
+  ORDER BY created_at, id.
+
+  Database constraint:
+  Only one active reservation per
+  member and title (WAITING or READY).
+end note

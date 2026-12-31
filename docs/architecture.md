@@ -220,6 +220,42 @@ check. The unpaid total is added up by the database (`FineRepository.sumOutstand
 because checkout asks for it before the copy is locked. `FineService` calls no `circulation` service; `Fine` only refers to the `Loan` entity, to know the book and
 the due date.
 
+### Reservations design (v0.6.0)
+
+The `reservation` package owns reservation queues, hold allocation and
+hold expiry (FR-22 to FR-26).
+
+A member may reserve an active title only when it has no AVAILABLE copy
+and the member has no active loan for that title (BR-09). Each member
+may have at most three active reservations.
+
+Reservations for the same title are processed in FIFO order using
+`created_at`. A member may have only one active WAITING or READY
+reservation for the same title.
+
+When a copy is returned, the ReservationService allocates it to the
+oldest WAITING reservation. The copy becomes ON_HOLD and the reservation
+becomes READY. The reservation stores the held copy, ready time and
+hold expiry time.
+
+A READY reservation expires after three days (BR-06). The expiry
+scheduler releases the copy and allocates it to the next WAITING
+reservation, or makes it AVAILABLE if the queue is empty.
+
+An ON_HOLD copy may only be checked out to the member whose reservation
+is READY for that copy. On successful checkout, the reservation becomes
+FULFILLED (FR-26).
+
+Renewal is refused when another member has a WAITING reservation for
+the title (BR-03).
+
+Reservation creation, cancellation, hold allocation, expiry and
+checkout must be transactional and protected against concurrent updates.
+
+**Notification scope:** FR-23 requires notifying the member when a
+reservation becomes READY. The notification implementation must be
+resolved against the planned v0.8.0 notification package before coding.
+
 ### Key dependencies between packages
 
 Services call each other only in the directions shown in the component diagram:
@@ -303,3 +339,5 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | A payment or waiver locks the fine row | Two librarians cannot together take more than is owed | seq-fine-payment |
 | 2026-12-31 | `fine` refers to the `Loan` entity although `circulation` calls `FineService` | The class diagram links a fine to its loan; no two services call each other | component, class-domain |
 | 2026-12-31 | When a lost copy turns up, the librarian waives its fine by hand; a paid fine is not refunded | Decided by Bashar Makahleh. Waiving already exists, so no new requirement is needed | seq-fine-payment, state-fine |
+
+| 2026-12-31 | Reservations use a FIFO queue per title. A returned or expired hold is allocated to the oldest WAITING reservation; a READY reservation holds its copy for three days. A member may have one active reservation per title and at most three active reservations overall | Preserves first-come-first-served order and enforces BR-06 and BR-09. Notification implementation remains subject to the FR-23 / v0.8.0 scope decision | erd, seq-reservation, state-reservation, seq-hold-expiry |

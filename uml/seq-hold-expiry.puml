@@ -1,0 +1,44 @@
+
+@startuml seq-hold-expiry
+title GP11 Library Management System - Reservation Hold Expiry (v0.6.0)
+
+autonumber
+
+actor Scheduler
+control ReservationExpiryService
+control ReservationService
+entity ReservationRepository
+entity BookCopyRepository
+database PostgreSQL
+
+Scheduler -> ReservationExpiryService : processExpiredHolds()
+
+ReservationExpiryService -> ReservationRepository : find expired READY reservations
+ReservationRepository --> ReservationExpiryService : expired reservations
+
+loop For each expired reservation
+    ReservationExpiryService -> BookCopyRepository : lock held copy
+    BookCopyRepository --> ReservationExpiryService : BookCopy
+
+    ReservationExpiryService -> ReservationRepository : lock reservation and recheck expiry
+    ReservationRepository --> ReservationExpiryService : Reservation status and expiry
+
+    alt Reservation is no longer READY or not expired
+        ReservationExpiryService -> ReservationExpiryService : Skip reservation
+    else Reservation is READY and expired
+        ReservationExpiryService -> ReservationRepository : mark reservation EXPIRED
+
+        ReservationExpiryService -> ReservationService : allocate copy to next WAITING reservation
+        ReservationService -> ReservationRepository : find oldest WAITING reservation\nORDER BY created_at, id
+        ReservationRepository --> ReservationService : next reservation?
+
+        alt Next WAITING reservation exists
+            ReservationService -> ReservationRepository : mark next reservation READY\nset held_copy_id, ready_at, hold_expires_at
+            ReservationService -> BookCopyRepository : keep copy ON_HOLD
+        else No WAITING reservation
+            ReservationService -> BookCopyRepository : set copy AVAILABLE
+        end
+    end
+end
+
+@enduml

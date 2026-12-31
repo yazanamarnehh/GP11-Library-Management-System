@@ -200,13 +200,24 @@ note bottom of lending_policy
   inserts the starting values (BR-01..BR-10).
 end note
 
+
 note right of reservation
   Partial unique index (one active
   reservation per member and title):
   UNIQUE (member_id, title_id)
     WHERE status IN ('WAITING','READY').
+
+  FIFO queue per title:
+  ORDER BY created_at, id.
+
   held_copy_id is set only while READY.
+
+  Active statuses: WAITING and READY.
+  BR-09: maximum 3 active reservations
+  per member.
+  BR-06: READY hold period is 3 days.
 end note
+
 
 note bottom of user_account
   Audit FKs checked_out_by, returned_by, last_renewed_by,
