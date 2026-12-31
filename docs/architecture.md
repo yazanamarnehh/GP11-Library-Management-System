@@ -79,10 +79,10 @@ strict three-tier **layered architecture** (`Controller → Service → Reposito
 | `member` | Member registration, search, renewal, suspension (`FR-07`, `FR-08`, `FR-10`) | `v0.2.0` |
 | `circulation` | Checkouts, member eligibility, returns, overdue scheduler, lost copies, renewals (`FR-13`–`FR-21`) | `v0.3.0`–`v0.5.0` |
 | `reservation` | FIFO reservation queues, hold readiness, hold-expiry scheduler (`FR-22`–`FR-26`) | `v0.6.0` |
-| `fine` | Overdue/lost fine calculation, simulated payments, waivers (`FR-27`–`FR-30`) | Planned (`v0.7.0`) |
-| `notification` | Creates and shows due-soon, overdue and hold-ready notifications; simulated email adapter (`FR-31`). Hold-ready notices are requested by `reservation` (`FR-23`). | Planned (`v0.8.0`) |
-| `report` | Borrowing history, circulation/fine reports, CSV export (`FR-32`, `FR-33`) | Planned (`v0.8.0`) |
-| `config` | `LendingPolicy` values BR-01–BR-06, BR-09, BR-10 (read by circulation, reservation, fine); admin editing (`FR-34`) | Policy from `v0.3.0`; admin UI `v0.8.0` |
+| `fine` | Overdue/lost fine calculation, simulated payments, waivers (`FR-27`–`FR-30`) | `v0.7.0` |
+| `notification` | Creates and shows due-soon, overdue and hold-ready notifications; simulated email adapter (`FR-31`). Hold-ready notices are requested by `reservation` (`FR-23`). | Not in `v1.0.0` (planned as `v0.8.0`) |
+| `report` | Borrowing history, circulation/fine reports, CSV export (`FR-32`, `FR-33`) | Not in `v1.0.0` (planned as `v0.8.0`) |
+| `config` | `LendingPolicy` values BR-01–BR-06, BR-09, BR-10 (read by circulation, reservation, fine); admin editing (`FR-34`) | Policy from `v0.3.0`; admin UI not in `v1.0.0` |
 
 ### Security design (v0.2.0)
 

@@ -11,10 +11,10 @@
 
 | Student name | Student ID |
 |---|---|
-| Yazan | 20230665 |
-| bashar  | 20230318 |
-| ibrahim | 20230761 |
-| abdalrahman | 20210833 |
+| Yazan Amarneh | 20230665 |
+| Bashar Makahleh | 20230318 |
+| Ibrahim Hammoudeh | 20230761 |
+| Abdalrahman Abu Zahra | 20210833 |
 
 ## Project overview
 
@@ -22,6 +22,7 @@
   renewals, due dates and fines.
 - **Expected final outcome:** a functional web application for catalog search and circulation
   workflows, with librarian administration and member functions.
+- **Not in v1.0.0:** notifications (also the one of FR-23), borrowing history, reports and policy settings (FR-31–FR-34). Payments are simulated.
 - **Technology:** Java 21, Spring Boot 4.1, Maven; implementation through Claude Code (Agentic AI);
   diagrams in PlantUML/Mermaid/draw.io.
 
@@ -152,7 +153,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Requirements, incremental plan, architecture, AI log, traceability, testing, report |
+| `docs/` | Requirements, incremental plan, architecture, AI log, traceability, testing |
 | `uml/` | Editable diagram sources; exports in `uml/rendered/` |
 | `src/` | Spring Boot application source (generated/maintained via Agentic AI) |
 | `tests/` | Automated tests (unit, component, integration, system) |
@@ -180,6 +181,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.7.0-design | Fines design: UC-25 to UC-28, fine sequences and states, block above 5.000 JOD |
 | v0.6.0 | Reservations: queue, holds, expiry and cancelling (FR-22 to FR-26) |
 | v0.7.0 | Fines: late return and lost copy, payments and waivers, "My fines", block above 5.000 JOD |
+| v1.0.0 | Integrated release of v0.1.0 to v0.7.0. Notifications, borrowing history, reports and policy settings (v0.8.0) are not included |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 
@@ -187,4 +189,7 @@ Full plan: [docs/incremental_development_plan.md](docs/incremental_development_p
 
 | Member | Main responsibility | Commits |
 |---|---|---|
-| _TBD_ | | |
+| Yazan Amarneh | Requirements and plan; v0.1.0 catalog; v0.2.0 members and security; v0.3.1 fix; v0.6.0 reservations (code); v1.0.0 release | 23 |
+| Ibrahim Hammoudeh | Use cases; v0.3.0 borrowing; v0.4.0 returns and overdue | 18 |
+| Bashar Makahleh | C4 architecture and component view; v0.5.0 renewals; v0.7.0 fines | 35 |
+| Abdalrahman Abu Zahra | Domain model, ERD, copy state diagram; v0.6.0 reservations (first design) | 4 |

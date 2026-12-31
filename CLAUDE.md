@@ -73,4 +73,4 @@ Java 21, Spring Boot 4.1, Maven (use the wrapper: `./mvnw` or `mvnw.cmd`).
 ## Key dates
 
 - Oral exam 1: 22 Nov – 3 Dec 2026 (requirements, architecture/UML, plan, version history, contributions).
-- Oral exam 2: 3 – 14 Jan 2027 (final v1.0.0 demo, presented from `se_report_group_11.pdf`).
+- Project Assessment 2: from 3 Jan 2027 (complete v1.0.0: repository shared with the TA, demonstration video under 5 minutes, 15-minute group presentation with slides as PDF). The PDF report was dropped.
