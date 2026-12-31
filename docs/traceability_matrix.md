@@ -27,7 +27,7 @@ branch that changes its status.
 | FR-18 | UC-16; `OverdueScheduler`; `seq-overdue-job`, `state-loan`, `component` | v0.4.0 | `circulation`: `OverdueScheduler`, `LoanService.markOverdueLoans()`, `LoanRepository.markOverdue()` | `OverdueSchedulerTest`, `ReturnIntegrationTest`, `ReturnConcurrencyTest` | Verified (PR #19) |
 | FR-19 | UC-17; `Loan.daysOverdue()`; `seq-overdue-job`, `class-domain` | v0.4.0 | `circulation`: `CirculationController.overdueLoans()`, `LoanService.getOverdueLoans()`, `Loan.daysOverdue()` | `LoanTest`, `ReturnIntegrationTest` | Verified (PR #19) |
 | FR-20 | UC-18; `Loan.markLost()`, `BookCopy.markLost()`; `seq-mark-lost`, `state-loan`, `state-book-copy`, `class-domain` | v0.4.0 (fine in v0.7.0) | `circulation`: `CirculationController.markLost()`, `LoanService.markLost()`, `Loan.markLost()`; `catalog`: `BookCopy.markLost()` | `LoanTest`, `BookCopyTest`, `ReturnIntegrationTest`, `ReturnConcurrencyTest` | Verified (PR #19) |
-| FR-21 | UC Renew loan; `class-domain` (`Loan.renew`) | v0.5.0 | planned: `circulation` | planned | Planned |
+| FR-21 | UC-19; `seq-renew`, `state-loan`, `class-domain` (`Loan.renew`), decision table in architecture §3 | v0.5.0 (BR-05 in v0.7.0) | planned: `circulation` | planned (one test per table row) | Designed |
 | FR-22 | UC Reserve title; `Reservation`; `class-domain`, `erd` | v0.6.0 | planned: `reservation` | planned | Planned |
 | FR-23 | UC Allocate hold (System); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned |
 | FR-24 | UC Expire holds (Scheduler); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned |

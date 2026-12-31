@@ -561,28 +561,33 @@ Diagram: [`seq-mark-lost`](../uml/seq-mark-lost.puml).
 | Field | Value |
 |---|---|
 | Actors | Member (own loans), Librarian (any loan) |
-| Related requirements | FR-21, BR-03, BR-05, BR-07 |
+| Related requirements | FR-21, BR-03, BR-05, BR-07, NFR-01, NFR-09 |
 | Includes | UC-12 Verify member eligibility |
-| Increment | v0.5.0 |
-| Preconditions | The user is logged in; the loan is `ACTIVE` or `OVERDUE`. |
-| Postconditions | The loan's due date = renewal date + 14 days, renewal count increased by 1, status `ACTIVE`. |
+| Increment | v0.5.0 (BR-05 in v0.7.0, reservations in v0.6.0) |
+| Sequence diagram | [`uml/seq-renew.puml`](../uml/seq-renew.puml) |
+| Preconditions | The user is logged in and the loan is in the list on the screen. |
+| Postconditions | Due date = renewal date + 14 days, renewal count + 1, status `ACTIVE`, and who renewed and when are stored. After a refusal nothing changes. |
 
 **Main success scenario**
 
-1. The member opens "My loans" (or the librarian opens the member's loans).
+1. The member opens "My loans", or the librarian opens a member's loans.
 2. The user chooses "Renew" on a loan.
-3. The system verifies eligibility (**include UC-12**): not suspended/expired (BR-07), fines ≤ 5.000 JOD (BR-05).
-4. The system checks that the loan has been renewed fewer than 2 times (BR-03).
-5. The system checks that no **other** member has a `WAITING` reservation for this title (BR-03).
-6. The system sets the new due date to today + 14 days and increases the renewal count.
-7. The system shows the new due date.
+3. The system checks that the loan is `ACTIVE` or `OVERDUE`.
+4. The system verifies eligibility (**include UC-12**): not suspended or expired (BR-07), and from v0.7.0
+   unpaid fines not above 5.000 JOD (BR-05).
+5. The system checks that the loan has been renewed fewer than 2 times (BR-03).
+6. The system sets the due date to today + 14 days, increases the renewal count and makes the loan `ACTIVE`.
+7. The system shows the title and the new due date.
 
 **Alternative / exception flows**
 
-- 1a. A member tries to renew a loan that is not theirs → refused (access denied, NFR-01).
-- 3a. Eligibility fails → refused with the reason.
-- 4a. Already renewed 2 times → "Maximum renewals reached".
-- 5a. Another member is waiting → "This title is reserved by another member".
+- 2a. A member sends the address of a loan that is not theirs → access denied (NFR-01).
+- 2b. No loan with this id → "Loan not found".
+- 3a. The loan is already returned or lost → "Only an active or overdue loan can be renewed".
+- 4a. The member is suspended or the membership expired → the message of UC-12.
+- 5a. Already renewed 2 times → "Maximum renewals reached".
+- 5b. Another member has a `WAITING` reservation for the title (added with v0.6.0) → "This title is reserved by
+  another member".
 
 ---
 

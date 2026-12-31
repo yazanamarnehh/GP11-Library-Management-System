@@ -130,6 +130,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | [Sequence: register member](uml/seq-member-register.puml) | Member and account created together, with a temporary password (FR-07) |
 | [Activity: login and authorisation](uml/activity-login.puml) | How every request is checked for login and role (FR-09, NFR-01) |
 | [Sequence: check out copy](uml/seq-checkout.puml) | Checks, row locks and the new loan in one transaction (FR-13, FR-14, NFR-03) |
+| [Sequence: renew loan](uml/seq-renew.puml) | Renewal checks, locks and the new due date (FR-21, BR-03) |
 | [Activity: checkout checks](uml/activity-checkout-eligibility.puml) | Every check before a copy is lent, with its message (BR-02, BR-07) |
 | [Sequence: return copy](uml/seq-return.puml) | The loan is closed and the copy becomes available in one transaction (FR-17, NFR-03) |
 | [Sequence: overdue check](uml/seq-overdue-job.puml) | Daily job, "Check now" button and the overdue list (FR-18, FR-19) |
@@ -165,6 +166,7 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.3.0 | Borrowing: check out by member number and barcode, eligibility rules, "My loans", a member's loans |
 | v0.4.0-design | Returns and overdue design: UC-15–UC-18, return, overdue check and mark-lost sequences |
 | v0.4.0 | Returns and overdue: return by barcode, daily overdue check, list of overdue loans, mark a copy as lost |
+| v0.5.0-design | Renewals design: UC-19, renewal sequence diagram and decision table |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 
