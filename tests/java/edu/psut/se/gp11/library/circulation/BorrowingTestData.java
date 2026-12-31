@@ -16,13 +16,13 @@ import edu.psut.se.gp11.library.security.UserAccountService;
 
 /** Creates the titles, members and librarians that the borrowing tests need. */
 @TestComponent
-class BorrowingTestData {
+public class BorrowingTestData {
 
     private final CatalogService catalogService;
     private final MemberService memberService;
     private final UserAccountService userAccountService;
 
-    BorrowingTestData(CatalogService catalogService, MemberService memberService,
+    public BorrowingTestData(CatalogService catalogService, MemberService memberService,
             UserAccountService userAccountService) {
         this.catalogService = catalogService;
         this.memberService = memberService;
@@ -30,7 +30,7 @@ class BorrowingTestData {
     }
 
     /** @return the title id */
-    Long title(String isbn, String name, String... barcodes) {
+    public Long title(String isbn, String name, String... barcodes) {
         TitleForm form = new TitleForm();
         form.setIsbn(isbn);
         form.setTitle(name);
@@ -46,7 +46,7 @@ class BorrowingTestData {
         return titleId;
     }
 
-    Member member(String name, String email) {
+    public Member member(String name, String email) {
         RegisterMemberForm form = new RegisterMemberForm();
         form.setFullName(name);
         form.setEmail(email);
@@ -54,7 +54,7 @@ class BorrowingTestData {
         return memberService.registerMember(form).member();
     }
 
-    UserAccount librarian() {
+    public UserAccount librarian() {
         return userAccountService.createAccount("desk@library.test", Role.LIBRARIAN).account();
     }
 }

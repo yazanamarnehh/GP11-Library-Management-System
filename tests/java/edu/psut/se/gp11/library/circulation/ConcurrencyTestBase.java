@@ -69,6 +69,7 @@ abstract class ConcurrencyTestBase {
         jdbcTemplate.execute("""
                 DELETE FROM payment;
                 DELETE FROM fine;
+                DELETE FROM reservation;
                 DELETE FROM loan;
                 DELETE FROM book_copy;
                 DELETE FROM title_author;

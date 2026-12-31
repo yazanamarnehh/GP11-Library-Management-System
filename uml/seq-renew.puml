@@ -22,6 +22,7 @@ box "other packages" #EEF3FA
   participant "CatalogService" as CatSvc <<service>>
   participant "LendingPolicyService" as PolSvc <<service>>
   participant "UserAccountService" as AccSvc <<service>>
+  participant "ReservationService" as ResSvc <<service>>
 end box
 database "PostgreSQL" as DB
 
@@ -52,6 +53,8 @@ note right of LoanRepo : read after the locks,\nso the state is current
 LoanRepo --> Svc : Loan
 
 Svc -> Svc : check: loan is ACTIVE or OVERDUE
+Svc -> ResSvc : isAwaitedByOthers(titleId, memberId)
+note right of ResSvc : BR-03 (v0.6.0): refused when another\nmember has a WAITING reservation
 Svc -> PolSvc : getPolicy()
 PolSvc --> Svc : LendingPolicy (2 renewals, 14 days)
 Svc -> Elig : requireMayRenew(member, policy, today)

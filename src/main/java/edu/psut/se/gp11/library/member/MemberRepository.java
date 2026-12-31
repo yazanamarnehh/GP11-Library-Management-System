@@ -22,6 +22,9 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Member> findWithLockByMemberNumber(String memberNumber);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Member> findWithLockByUserAccountId(Long accountId);
+
     /** FR-10: the term may be a part of the name, email or member number, in upper or lower case. */
     @Query("""
             SELECT m FROM Member m JOIN FETCH m.userAccount a

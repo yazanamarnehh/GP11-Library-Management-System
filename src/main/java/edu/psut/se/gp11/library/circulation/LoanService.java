@@ -15,6 +15,7 @@ import edu.psut.se.gp11.library.config.LendingPolicyService;
 import edu.psut.se.gp11.library.fine.FineService;
 import edu.psut.se.gp11.library.member.Member;
 import edu.psut.se.gp11.library.member.MemberService;
+import edu.psut.se.gp11.library.reservation.ReservationService;
 import edu.psut.se.gp11.library.security.UserAccount;
 import edu.psut.se.gp11.library.security.UserAccountService;
 
@@ -30,10 +31,12 @@ public class LoanService {
     private final LendingPolicyService lendingPolicyService;
     private final UserAccountService userAccountService;
     private final FineService fineService;
+    private final ReservationService reservationService;
 
     public LoanService(LoanRepository loanRepository, EligibilityService eligibilityService,
             MemberService memberService, CatalogService catalogService, LendingPolicyService lendingPolicyService,
-            UserAccountService userAccountService, FineService fineService) {
+            UserAccountService userAccountService, FineService fineService,
+            ReservationService reservationService) {
         this.loanRepository = loanRepository;
         this.eligibilityService = eligibilityService;
         this.memberService = memberService;
@@ -41,6 +44,7 @@ public class LoanService {
         this.lendingPolicyService = lendingPolicyService;
         this.userAccountService = userAccountService;
         this.fineService = fineService;
+        this.reservationService = reservationService;
     }
 
     /**
@@ -56,6 +60,9 @@ public class LoanService {
         eligibilityService.requireMayBorrow(member, policy, today);
 
         BookCopy copy = catalogService.lockCopy(barcode);
+        if (copy.isOnHold()) {
+            reservationService.collect(copy, member); // FR-26
+        }
         copy.checkOut();
 
         UserAccount librarian = userAccountService.getAccount(librarianId);
@@ -100,6 +107,9 @@ public class LoanService {
         if (!loan.isActive()) {
             throw new LoanRuleException("Only an active or overdue loan can be renewed");
         }
+        if (reservationService.isAwaitedByOthers(loan.getCopy().getTitle().getId(), member.getId())) { // BR-03
+            throw new LoanRuleException("Another member is waiting for this title");
+        }
         LendingPolicy policy = lendingPolicyService.getPolicy();
         eligibilityService.requireMayRenew(member, policy, today);
         loan.renew(policy, today, userAccountService.getAccount(accountId));
@@ -112,13 +122,14 @@ public class LoanService {
      */
     @Transactional
     public Loan returnCopy(String barcode, Long librarianId) {
-        BookCopy copy = catalogService.lockCopy(barcode);
+        BookCopy copy = catalogService.lockTitleAndCopy(barcode);
         Loan loan = loanRepository.findActiveLoanOfCopy(copy.getId())
                 .orElseThrow(() -> new LoanRuleException("This copy is not on loan"));
         LocalDate today = LocalDate.now();
         UserAccount librarian = userAccountService.getAccount(librarianId);
         loan.close(today, librarian);
         copy.returnToShelf();
+        reservationService.holdForNext(copy); // FR-23
         fineService.createOverdueFine(loan, today, librarian); // FR-27
         return loan;
     }

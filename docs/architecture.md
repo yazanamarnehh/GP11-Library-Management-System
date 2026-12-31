@@ -78,11 +78,11 @@ strict three-tier **layered architecture** (`Controller → Service → Reposito
 | `security` | Cross-cutting authentication, BCrypt, RBAC, staff accounts (`FR-09`, `FR-11`, `FR-12`, `NFR-01`) | `v0.2.0` |
 | `member` | Member registration, search, renewal, suspension (`FR-07`, `FR-08`, `FR-10`) | `v0.2.0` |
 | `circulation` | Checkouts, member eligibility, returns, overdue scheduler, lost copies, renewals (`FR-13`–`FR-21`) | `v0.3.0`–`v0.5.0` |
-| `reservation` | FIFO reservation queues, hold readiness, hold-expiry scheduler (`FR-22`–`FR-26`) | Not in `v1.0.0` (planned as `v0.6.0`) |
+| `reservation` | FIFO reservation queues, hold readiness, hold-expiry scheduler (`FR-22`–`FR-26`) | `v0.6.0` |
 | `fine` | Overdue/lost fine calculation, simulated payments, waivers (`FR-27`–`FR-30`) | `v0.7.0` |
 | `notification` | Creates and shows due-soon, overdue and hold-ready notifications; simulated email adapter (`FR-31`). Hold-ready notices are requested by `reservation` (`FR-23`). | Not in `v1.0.0` (planned as `v0.8.0`) |
 | `report` | Borrowing history, circulation/fine reports, CSV export (`FR-32`, `FR-33`) | Not in `v1.0.0` (planned as `v0.8.0`) |
-| `config` | `LendingPolicy` values BR-01–BR-06, BR-09, BR-10 (read by circulation, reservation, fine); admin editing (`FR-34`) | Policy from `v0.3.0`; admin UI `v0.8.0` |
+| `config` | `LendingPolicy` values BR-01–BR-06, BR-09, BR-10 (read by circulation, reservation, fine); admin editing (`FR-34`) | Policy from `v0.3.0`; admin UI not in `v1.0.0` |
 
 ### Security design (v0.2.0)
 
@@ -205,8 +205,7 @@ and [state-fine](../uml/rendered/state-fine.png).
 | `/librarian/fines/{fineId}/waive` (POST) | Waive a fine | `LIBRARIAN` |
 
 The tables `fine` and `payment` of [erd](../uml/rendered/erd.png) are created by
-`V6__create_fine_and_payment_tables.sql`. `V5` is reserved for reservations; if `V6` is merged first, `V5` needs a
-higher number.
+`V6__create_fine_and_payment_tables.sql`. `V5` is not used; reservations are `V7`.
 
 **Fine amounts** (`BR-04`, `BR-08`): an overdue fine is `min(days late * 0.250, replacement price)` and a lost
 copy costs the replacement price instead. An amount of 0 creates no fine. Money is `BigDecimal` with 3 decimals.
@@ -219,6 +218,36 @@ renewal share one check. A total of exactly 5.000 JOD is allowed, 5.001 is refus
 check. The unpaid total is added up by the database (`FineRepository.sumOutstanding()`), without loading entities,
 because checkout asks for it before the copy is locked. `FineService` calls no `circulation` service; `Fine` only refers to the `Loan` entity, to know the book and
 the due date.
+
+### Reservations design (v0.6.0)
+
+See [seq-reservation](../uml/rendered/seq-reservation.png), [seq-return](../uml/rendered/seq-return.png),
+[seq-hold-expiry](../uml/rendered/seq-hold-expiry.png),
+[seq-reservation-checkout](../uml/rendered/seq-reservation-checkout.png),
+[state-reservation](../uml/rendered/state-reservation.png) and
+[activity-reservation](../uml/rendered/activity-reservation.png).
+
+| Address | Page or action | Role |
+|---|---|---|
+| `/member/reservations` | My reservations, with status and place in the queue (`FR-25`) | `MEMBER` |
+| `/member/titles/{titleId}/reserve` (POST) | Reserve a title (`FR-22`) | `MEMBER` |
+| `/member/reservations/{reservationId}/cancel` (POST) | Cancel an own reservation (`FR-25`) | `MEMBER` |
+
+The table `reservation` of [erd](../uml/rendered/erd.png) is created by `V7__create_reservation.sql`. `V5` is not used,
+because `V6` was merged first.
+
+**Rules** (`BR-06`, `BR-07`, `BR-09`): a member may reserve an active title without an `AVAILABLE` copy that they do not
+have on loan, once per title and at most three at a time. The queue of a title is ordered by `created_at`, then `id`.
+A returned copy is held for the first member for three days. When a hold is cancelled or expires, the copy goes to the
+next member or back to `AVAILABLE`. A loan is not renewed while another member is waiting (`BR-03`).
+
+**Locks** (`NFR-03`): reserving, returning, cancelling and expiring lock the title first, so the queue changes one step
+at a time. The order is always member, title, copy. Checkout of a held copy needs only the copy: the other actions on
+that hold lock the same copy.
+
+**Limits:** `FR-23` also says that the member is notified. There is no `notification` package yet, so the member sees
+"Ready to collect" on My reservations and the librarian sees for whom to keep the copy. A copy that becomes available
+in another way (a new copy, or a damaged one that is repaired) is not held for the queue: only a return is (`FR-23`).
 
 ### Key dependencies between packages
 
@@ -303,3 +332,6 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | A payment or waiver locks the fine row | Two librarians cannot together take more than is owed | seq-fine-payment |
 | 2026-12-31 | `fine` refers to the `Loan` entity although `circulation` calls `FineService` | The class diagram links a fine to its loan; no two services call each other | component, class-domain |
 | 2026-12-31 | When a lost copy turns up, the librarian waives its fine by hand; a paid fine is not refunded | Decided by Bashar Makahleh. Waiving already exists, so no new requirement is needed | seq-fine-payment, state-fine |
+
+| 2026-12-31 | Reservations use a FIFO queue per title. A returned or expired hold is allocated to the oldest WAITING reservation; a READY reservation holds its copy for three days. A member may have one active reservation per title and at most three active reservations overall | Preserves first-come-first-served order and enforces BR-06 and BR-09. The notification of FR-23 is left out: the member sees the hold on the page My reservations | erd, seq-reservation, state-reservation, seq-hold-expiry |
+| 2026-12-31 | The queue of a title is protected by locking the title row, before the copy | Without it, a member could join the queue just as the last copy comes back, and wait although the copy is on the shelf | seq-reservation, seq-return, seq-hold-expiry |

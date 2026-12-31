@@ -18,6 +18,7 @@ import edu.psut.se.gp11.library.config.LendingPolicy;
 import edu.psut.se.gp11.library.config.LendingPolicyService;
 import edu.psut.se.gp11.library.fine.FineService;
 import edu.psut.se.gp11.library.member.MemberService;
+import edu.psut.se.gp11.library.reservation.ReservationService;
 import edu.psut.se.gp11.library.security.UserAccountService;
 
 /** Unit test: the reason shown when only the database index stops a second loan (NFR-03). */
@@ -38,6 +39,8 @@ class LoanServiceTest {
     private UserAccountService userAccountService;
     @Mock
     private FineService fineService;
+    @Mock
+    private ReservationService reservationService;
     @InjectMocks
     private LoanService loanService;
 

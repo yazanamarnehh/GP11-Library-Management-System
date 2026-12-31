@@ -24,6 +24,8 @@ import edu.psut.se.gp11.library.fine.FineService;
 import edu.psut.se.gp11.library.member.MemberNotFoundException;
 import edu.psut.se.gp11.library.member.MemberRuleException;
 import edu.psut.se.gp11.library.member.MemberService;
+import edu.psut.se.gp11.library.reservation.ReservationRuleException;
+import edu.psut.se.gp11.library.reservation.ReservationService;
 import edu.psut.se.gp11.library.security.LoginUser;
 
 /** Checkout desk, return desk, loan lists, renewals and overdue loans (FR-13 to FR-21). SecurityConfig decides which role opens which address. */
@@ -33,11 +35,14 @@ public class CirculationController {
     private final LoanService loanService;
     private final MemberService memberService;
     private final FineService fineService;
+    private final ReservationService reservationService;
 
-    public CirculationController(LoanService loanService, MemberService memberService, FineService fineService) {
+    public CirculationController(LoanService loanService, MemberService memberService, FineService fineService,
+            ReservationService reservationService) {
         this.loanService = loanService;
         this.memberService = memberService;
         this.fineService = fineService;
+        this.reservationService = reservationService;
     }
 
     // ---------- Check out (UC-11) ----------
@@ -65,7 +70,7 @@ public class CirculationController {
             redirect.addAttribute("memberNumber", loan.getMember().getMemberNumber());
             return "redirect:/librarian/checkout";
         } catch (MemberNotFoundException | MemberRuleException | CopyNotFoundException | CatalogRuleException
-                | LoanRuleException e) {
+                | LoanRuleException | ReservationRuleException e) {
             model.addAttribute("error", e.getMessage());
             return "circulation/checkout";
         }
@@ -89,7 +94,7 @@ public class CirculationController {
             int daysLate = loan.daysOverdue(loan.getReturnDate());
             redirect.addFlashAttribute("message", "Returned \"" + loan.getCopy().getTitle().getTitle() + "\" from "
                     + loan.getMember().getFullName() + (daysLate > 0 ? ", " + count(daysLate, "day") + " late" : "")
-                    + fineText(loan));
+                    + fineText(loan) + holdText(loan));
             return "redirect:/librarian/return";
         } catch (CopyNotFoundException | CatalogRuleException | LoanRuleException e) {
             model.addAttribute("error", e.getMessage());
@@ -189,6 +194,14 @@ public class CirculationController {
     /** ", fine 0.250 JOD", or nothing when the loan has no fine (FR-27, FR-28). */
     private String fineText(Loan loan) {
         return fineService.getFineOfLoan(loan.getId()).map(fine -> ", fine " + fine.getAmount() + " JOD").orElse("");
+    }
+
+    /** Tells the librarian to keep the copy at the desk (FR-23), or nothing when nobody is waiting. */
+    private String holdText(Loan loan) {
+        return reservationService.getHoldOfCopy(loan.getCopy().getId())
+                .map(hold -> ". Keep it for " + hold.getMember().getFullName() + " ("
+                        + hold.getMember().getMemberNumber() + ") until " + hold.getHoldExpiresAt().toLocalDate())
+                .orElse("");
     }
 
     /** "1 day", "2 days" */

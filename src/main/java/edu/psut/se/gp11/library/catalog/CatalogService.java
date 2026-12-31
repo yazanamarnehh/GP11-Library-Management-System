@@ -124,6 +124,23 @@ public class CatalogService {
         return bookCopyRepository.findWithLockByBarcode(barcode.strip()).orElseThrow(CopyNotFoundException::new);
     }
 
+    /** For reservations (FR-22 to FR-25): locks the title. Lock it before a copy, never after. MANDATORY: see lockCopy(). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Title lockTitle(Long titleId) {
+        return titleRepository.lockById(titleId).orElseThrow(TitleNotFoundException::new);
+    }
+
+    /** For a return (FR-23): the copy may go to a waiting member, so its title is locked before the copy. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public BookCopy lockTitleAndCopy(String barcode) {
+        lockTitle(bookCopyRepository.findTitleIdByBarcode(barcode.strip()).orElseThrow(CopyNotFoundException::new));
+        return lockCopy(barcode);
+    }
+
+    public boolean hasAvailableCopy(Long titleId) {
+        return bookCopyRepository.existsByTitleIdAndStatus(titleId, CopyStatus.AVAILABLE);
+    }
+
     /** @param ownTitleId the title being edited, which may keep its ISBN; null for a new title */
     private void requireUnusedIsbn(String isbn, Long ownTitleId) {
         titleRepository.findByIsbn(isbn)

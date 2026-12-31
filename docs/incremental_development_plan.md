@@ -27,13 +27,13 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 | v0.4.0 | Working | **Returns and overdue** | Return desk page, overdue job + list, lost copy, tests | FR-17–20; `circulation` package |
 | v0.5.0-design | Design | **Renewals** | Renewal sequence diagram, rule decision table | FR-21, BR-03; `uml/seq-renew.puml` |
 | v0.5.0 | Working | **Renewals** | Renew from member and librarian pages, tests | FR-21 |
-| v0.6.0-design | Design | **Reservations** (not merged: PR #25) | Reservation state diagram, queue/hold sequence diagrams, swimlane activity (reserve → return → hold → collect) | FR-22–26, BR-06/09; `uml/state-reservation.puml`, `uml/activity-reservation.puml` |
-| v0.6.0 | Working | **Reservations** (not built) | Reserve/cancel, queue, holds, expiry job, tests | FR-22–26; `reservation` package |
+| v0.6.0-design | Design | **Reservations** | Reservation state diagram, queue/hold sequence diagrams, swimlane activity (reserve → return → hold → collect) | FR-22–26, BR-06/09; `uml/state-reservation.puml`, `uml/activity-reservation.puml` |
+| v0.6.0 | Working | **Reservations** | Reserve/cancel, queue, holds, expiry job, tests | FR-22–26; `reservation` package |
 | v0.7.0-design | Design | **Fines** | Fine calculation sequence, fine state diagram, ERD update | FR-27–30, BR-04/05/08; `uml/seq-fine-*.puml` |
 | v0.7.0 | Working | **Fines** | Fine creation, payment/waiver, member balance, tests | FR-27–30; `fine` package |
 | v0.8.0-design | Design | **Notifications and reports** (not built) | Notification sequence, report queries, deployment view | FR-31–34; `uml/seq-notification.puml`, `uml/deployment.puml` |
 | v0.8.0 | Working | **Notifications and reports** (not built) | Notification log, dashboards, CSV export, policy settings, tests | FR-31–34; `notification`, `report` packages |
-| v1.0.0 | Release | **Integrated final release** of v0.1.0–v0.7.0, without v0.6.0 and v0.8.0 | Updated documents, full test run, Docker Compose run, `dev` merged into `main` | FR-01–21, FR-27–30, NFR; all packages |
+| v1.0.0 | Release | **Integrated final release** of v0.1.0–v0.7.0, without v0.8.0 | Updated documents, full test run, Docker Compose run, `dev` merged into `main` | FR-01–30, NFR; all packages except `notification` and `report` |
 
 ## Row details
 
@@ -97,6 +97,9 @@ service (business rules) → web controller + Thymeleaf pages → tests.
 - **Acceptance criteria:** FR-31–34; notifications appear for each trigger; reports match seeded data; CSV downloads open in a spreadsheet.
 
 ### v1.0.0 — Final integrated release
-- **Main question:** Do all main use cases work end-to-end and does the documentation match the system?
-- **Tools:** System/end-to-end tests (MockMvc or browser-level), Pandoc for the report.
-- **Acceptance criteria:** course §14 criteria — all core requirements implemented, final UML, complete AI log and traceability, reproducible run instructions, report PDF, tag `v1.0.0` on `main`.
+- **Main question:** Do the built use cases work together, and do the documents match the system?
+- **Tools:** All automated tests, and a walkthrough in the browser with Docker Compose.
+- **Acceptance criteria:** all tests pass; documents, UML and traceability match the code; tag `v1.0.0` on `main`.
+- **Not included:** v0.8.0 (FR-31–34, Should or Could) and the notification of FR-23 were not finished before the
+  deadline of 31 December 2026. The final report PDF is not part of the updated course assessment, which asks for a
+  demonstration video and slides instead.

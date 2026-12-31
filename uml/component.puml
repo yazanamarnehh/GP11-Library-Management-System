@@ -46,7 +46,7 @@ package "Feature Packages (Controller -> Service -> Repository, NFR-06)" as pkg_
         circ_svc --> circ_repo
     }
 
-    package "reservation [planned v0.6.0]" as pkg_res {
+    package "reservation [v0.6.0]" as pkg_res {
         [ReservationController\n(FR-22..FR-26)] as res_ctrl
         [ReservationService &\nHoldExpiryScheduler\n(allocates holds, FR-23)] as res_svc
         [ReservationRepository] as res_repo

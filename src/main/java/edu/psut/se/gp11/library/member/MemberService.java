@@ -54,6 +54,12 @@ public class MemberService {
                 .orElseThrow(MemberNotFoundException::new);
     }
 
+    /** As lockMember(), for the member who is logged in (FR-22, BR-09). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Member lockMemberByAccount(Long accountId) {
+        return memberRepository.findWithLockByUserAccountId(accountId).orElseThrow(MemberNotFoundException::new);
+    }
+
     /** BR-07, for borrowing, renewing and reserving. Does nothing when the member is eligible. */
     public void requireEligible(Member member, LocalDate today) {
         if (member.isSuspended()) {

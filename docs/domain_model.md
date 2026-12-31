@@ -28,7 +28,7 @@ Classes are grouped by the feature packages decided in [architecture.md](archite
 | `Fine` | fine | Amount owed for an overdue or lost copy; `outstanding()` = amount − payments (0 if waived). | FR-27–FR-30, BR-04, BR-05, BR-08 |
 | `Payment` | fine | Simulated payment record for a fine (may be partial). | FR-29, FR-30 |
 | `Notification` | notification | Simulated message to a member. | FR-31 |
-| `LendingPolicy` | config | Value object holding BR-01–BR-06 and BR-10 values; passed into `Loan.renew`, `Reservation.markReady`, fine calculation. | FR-14, FR-21, FR-34 |
+| `LendingPolicy` | config | Value object holding BR-01–BR-06 and BR-10 values; passed into `Loan.renew`, `Reservation.makeReady`, fine calculation. | FR-14, FR-21, FR-34 |
 
 Enums: `CopyStatus`, `Role`, `LoanStatus`, `ReservationStatus`, `FineStatus` (all values exactly as in the glossary), plus two
 additions that the glossary does not define: `FineType` (`OVERDUE`, `LOST`) and `NotificationType` (`DUE_SOON`, `OVERDUE`, `HOLD_READY`).
