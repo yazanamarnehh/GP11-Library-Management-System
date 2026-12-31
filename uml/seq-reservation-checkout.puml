@@ -1,0 +1,73 @@
+
+@startuml seq-reservation-checkout
+title GP11 Library Management System - Checkout Reserved Copy (v0.6.0)
+
+autonumber
+
+actor Librarian
+boundary LoanController
+control LoanService
+control MemberService
+control ReservationService
+entity BookCopyRepository
+entity ReservationRepository
+entity LoanRepository
+database PostgreSQL
+
+Librarian -> LoanController : checkout(copyId, memberId)
+LoanController -> LoanService : checkOut(copyId, memberId)
+
+LoanService -> MemberService : validate member eligibility
+MemberService --> LoanService : eligible member
+
+LoanService -> MemberService : lock member
+MemberService --> LoanService : locked member
+
+LoanService -> BookCopyRepository : lock copy
+BookCopyRepository --> LoanService : BookCopy
+
+alt Copy status is ON_HOLD
+    LoanService -> ReservationService : require READY reservation(copyId, memberId)
+    ReservationService -> ReservationRepository : find READY reservation for copy and member
+    ReservationRepository --> ReservationService : reservation
+
+    alt No matching READY reservation
+        ReservationService --> LoanService : reject checkout
+        LoanService --> LoanController : checkout rejected
+        LoanController --> Librarian : Show reason
+    else Matching READY reservation
+        LoanService -> LoanRepository : save loan
+        LoanRepository -> PostgreSQL : INSERT loan
+        PostgreSQL --> LoanRepository : loan saved
+
+        LoanService -> ReservationService : mark reservation FULFILLED
+        ReservationService -> ReservationRepository : update reservation status
+        ReservationRepository -> PostgreSQL : UPDATE reservation
+        PostgreSQL --> ReservationRepository : updated
+
+        LoanService -> BookCopyRepository : set copy ON_LOAN
+        BookCopyRepository -> PostgreSQL : UPDATE book_copy
+        PostgreSQL --> BookCopyRepository : updated
+
+        LoanService --> LoanController : checkout successful
+        LoanController --> Librarian : Show confirmation
+    end
+
+else Copy status is AVAILABLE
+    LoanService -> LoanRepository : save normal loan
+    LoanRepository -> PostgreSQL : INSERT loan
+    PostgreSQL --> LoanRepository : loan saved
+
+    LoanService -> BookCopyRepository : set copy ON_LOAN
+    BookCopyRepository -> PostgreSQL : UPDATE book_copy
+    PostgreSQL --> BookCopyRepository : updated
+
+    LoanService --> LoanController : checkout successful
+    LoanController --> Librarian : Show confirmation
+
+else Other copy status
+    LoanService --> LoanController : reject checkout
+    LoanController --> Librarian : Show reason
+end
+
+@enduml

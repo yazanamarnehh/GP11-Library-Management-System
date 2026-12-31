@@ -1,0 +1,50 @@
+
+@startuml state-reservation
+title GP11 Library Management System - Reservation Lifecycle (v0.6.0)
+
+hide empty description
+
+[*] --> WAITING : Reservation created\n(FR-22)
+
+WAITING --> READY : Copy returned and\nallocated to oldest WAITING\n(FR-23)
+
+WAITING --> CANCELLED : Member cancels\n(FR-25)
+
+READY --> FULFILLED : Held copy checked out\nto reservation owner\n(FR-26)
+
+READY --> EXPIRED : Hold period expires\n(FR-24)
+
+READY --> CANCELLED : Member cancels\n(FR-25)
+
+FULFILLED --> [*]
+CANCELLED --> [*]
+EXPIRED --> [*]
+
+note right of WAITING
+  Reservation queue is FIFO:
+  ORDER BY created_at, id.
+end note
+
+note right of READY
+  A copy is assigned and marked ON_HOLD.
+  Only the reservation owner may
+  check out the held copy.
+
+  Hold duration: 3 days (BR-06).
+end note
+
+note bottom
+  Active reservations:
+  WAITING and READY.
+
+  Maximum 3 active reservations
+  per member (BR-09).
+
+  When a READY reservation is cancelled
+  or expires, allocate its copy to the
+  oldest WAITING reservation.
+  If no WAITING reservation exists,
+  the copy becomes AVAILABLE.
+end note
+
+@enduml
