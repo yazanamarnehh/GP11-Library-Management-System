@@ -182,12 +182,39 @@ gives the message. "-" means the value does not matter. Each row becomes a test.
 | R1 | `RETURNED` or `LOST` | - | - | - | - | - | "Only an active or overdue loan can be renewed" |
 | R2 | `ACTIVE` / `OVERDUE` | yes | - | - | - | - | "Member is suspended" |
 | R3 | `ACTIVE` / `OVERDUE` | no | yes | - | - | - | "Membership expired on \<date\>" |
-| R4 (v0.7.0) | `ACTIVE` / `OVERDUE` | no | no | yes | - | - | Message defined in v0.7.0 |
+| R4 (v0.7.0) | `ACTIVE` / `OVERDUE` | no | no | yes | - | - | "Unpaid fines of \<total\> JOD are above the limit of 5.000 JOD" |
 | R5 | `ACTIVE` / `OVERDUE` | no | no | no | 2 | - | "Maximum renewals reached" |
 | R6 (v0.6.0) | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | yes | "This title is reserved by another member" |
 | R7 | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | no | Renewed: due today + 14, `ACTIVE` |
 
 Before the table, a member who names another member's loan gets "access denied" (403).
+
+### Fines design (v0.7.0)
+
+See [seq-fine-return](../uml/rendered/seq-fine-return.png), [seq-fine-payment](../uml/rendered/seq-fine-payment.png)
+and [state-fine](../uml/rendered/state-fine.png).
+
+| Address | Page or action | Role |
+|---|---|---|
+| `/member/fines` | My fines and balance (`FR-30`) | `MEMBER` |
+| `/librarian/members/{id}/fines` | A member's fines, with pay and waive (`FR-29`) | `LIBRARIAN` |
+| `/librarian/fines/{fineId}/payments` (POST) | Record a payment | `LIBRARIAN` |
+| `/librarian/fines/{fineId}/waive` (POST) | Waive a fine | `LIBRARIAN` |
+
+The tables `fine` and `payment` of [erd](../uml/rendered/erd.png) are created by
+`V6__create_fine_and_payment_tables.sql`. `V5` is reserved for reservations; if `V6` is merged first, `V5` needs a
+higher number.
+
+**Fine amounts** (`BR-04`, `BR-08`): an overdue fine is `min(days late * 0.250, replacement price)` and a lost
+copy costs the replacement price instead. An amount of 0 creates no fine. Money is `BigDecimal` with 3 decimals.
+The outstanding amount is not stored: it is the fine amount minus its payments, and 0 when waived.
+
+**Blocking** (`BR-05`): `EligibilityService` asks `FineService` for the member's unpaid total, so checkout and
+renewal share one check. A total of exactly 5.000 JOD is allowed, 5.001 is refused.
+
+**Packages:** `circulation` calls `FineService` after a return, after marking a loan lost and in the eligibility
+check. `FineService` calls no `circulation` service; `Fine` only refers to the `Loan` entity, to know the book and
+the due date.
 
 ### Key dependencies between packages
 
@@ -265,3 +292,8 @@ running, because Testcontainers starts a temporary PostgreSQL in it.
 | 2026-12-31 | `Loan.renew()` also receives today's date and the account that renews | The loan must store who renewed and when (NFR-09), and tests can choose the date | class-domain, seq-renew |
 | 2026-12-31 | Renewal locks the member row, then the copy row, then reads the loan | Same order as checkout: two clicks cannot both use the last renewal, and a return cannot run in between | seq-renew |
 | 2026-12-31 | Renewing an overdue loan is allowed and creates no fine for the days already late (FR-21, BR-04: a fine is created at return). Kept for now | Decided by Bashar Makahleh: changing it needs a new FR-21 and there is no time. The team should still be told | seq-renew, state-loan |
+| 2026-12-31 | A late return is found from the dates, not from the status `OVERDUE` | The daily job may not have run yet, and the member still owes the days | seq-fine-return |
+| 2026-12-31 | The outstanding amount is calculated from the payments, not stored | One value cannot disagree with the payments | erd, class-domain |
+| 2026-12-31 | A payment or waiver locks the fine row | Two librarians cannot together take more than is owed | seq-fine-payment |
+| 2026-12-31 | `fine` refers to the `Loan` entity although `circulation` calls `FineService` | The class diagram links a fine to its loan; no two services call each other | component, class-domain |
+| 2026-12-31 | When a lost copy turns up, the librarian waives its fine by hand; a paid fine is not refunded | Decided by Bashar Makahleh. Waiving already exists, so no new requirement is needed | seq-fine-payment, state-fine |

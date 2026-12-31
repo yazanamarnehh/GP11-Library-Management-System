@@ -1,0 +1,56 @@
+@startuml seq-fine-payment
+' Sequence diagram - UC-27 Record payment / waive fine (FR-29) - v0.7.0-design
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+autonumber
+
+title Sequence - UC-27 Record payment / waive fine (FR-29)
+
+actor Librarian
+participant "Web browser" as Browser
+box "fine package" #FFF8E7
+  participant "FineController" as Ctrl <<controller>>
+  participant "FineService" as Svc <<service>>
+  participant "FineRepository" as FineRepo <<repository>>
+  participant "Fine" as Fine <<entity>>
+end box
+database "PostgreSQL" as DB
+
+Librarian -> Browser : open a member's fines
+Browser -> Ctrl : GET /librarian/members/{id}/fines
+Ctrl -> Svc : getFines(memberId)
+Ctrl --> Browser : fines, payments and outstanding balance
+
+alt record a payment
+  Librarian -> Browser : enter the amount received
+  Browser -> Ctrl : POST /librarian/fines/{fineId}/payments
+  Ctrl -> Svc : recordPayment(fineId, amount, librarianId)
+  activate Svc
+  Svc -> FineRepo : lockById(fineId)
+  FineRepo -> DB : SELECT ... FROM fine ... FOR NO KEY UPDATE
+  FineRepo --> Svc : Fine
+  Svc -> Fine : applyPayment(amount, librarian)
+  Fine -> Fine : check: UNPAID, amount > 0,\namount <= outstanding()
+  Fine -> Fine : add a Payment;\nif outstanding() = 0, status = PAID
+  Svc --> Ctrl : saved
+  deactivate Svc
+else waive the fine
+  Librarian -> Browser : enter a reason
+  Browser -> Ctrl : POST /librarian/fines/{fineId}/waive
+  Ctrl -> Svc : waive(fineId, reason, librarianId)
+  activate Svc
+  Svc -> FineRepo : lockById(fineId)
+  FineRepo --> Svc : Fine
+  Svc -> Fine : waive(reason, librarian)
+  Fine -> Fine : check: UNPAID, reason not empty;\nstatus = WAIVED, who and when stored
+  Svc --> Ctrl : saved
+  deactivate Svc
+end
+Ctrl --> Browser : redirect to the fines page\n+ message, or the reason of a refusal
+
+note over Librarian, DB
+  The fine row is locked, so two payments at the same moment cannot pay more than is owed.
+end note
+
+@enduml

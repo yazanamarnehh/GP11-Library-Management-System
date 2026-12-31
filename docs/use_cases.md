@@ -379,7 +379,7 @@ The rules are checked in this order, and the first one that fails gives the mess
 | 1 | BR-07 | The member is suspended | "Member is suspended" | yes | yes | yes |
 | 2 | BR-07 | Today is after the expiry date (the expiry date itself is still valid) | "Membership expired on \<date\>" | yes | yes | yes |
 | 3 | BR-02 | The member has 5 `ACTIVE` or `OVERDUE` loans | "Member has 5 active loans" | yes | no | no |
-| 4 | BR-05 | Unpaid fines are above 5.000 JOD (v0.7.0) | Defined in v0.7.0 | yes | yes | no |
+| 4 | BR-05 | Unpaid fines are above 5.000 JOD (v0.7.0; exactly 5.000 is allowed) | "Unpaid fines of \<total\> JOD are above the limit of 5.000 JOD" | yes | yes | no |
 
 Renewing does not add a loan, so BR-02 is not checked there. The numbers 5 and 5.000 come from `LendingPolicy`.
 
@@ -621,33 +621,110 @@ Diagram: [`seq-mark-lost`](../uml/seq-mark-lost.puml).
 
 ---
 
+### UC-25 Calculate overdue fine
+
+| Field | Value |
+|---|---|
+| Actors | System |
+| Related requirements | FR-27, BR-04, NFR-09 |
+| Extends | UC-15 Return copy [the loan is late] |
+| Increment | v0.7.0 |
+| Sequence diagram | [`uml/seq-fine-return.puml`](../uml/seq-fine-return.puml) |
+| Preconditions | A copy is being returned. |
+| Postconditions | A late loan has one `UNPAID` fine of type `OVERDUE`; a loan returned on time has none. |
+
+**Main success scenario**
+
+1. The system counts the days late: return date - due date.
+2. The system multiplies them by 0.250 JOD and limits the result to the title's replacement price (BR-04).
+3. The system creates the fine with who recorded the return and when, in the same transaction as the return.
+4. The system shows the fine with the return confirmation.
+
+**Alternative / exception flows**
+
+- 1a. Returned on or before the due date → no fine.
+- 2a. The result is 0 → no fine.
+
+---
+
+### UC-26 Charge lost copy
+
+| Field | Value |
+|---|---|
+| Actors | System |
+| Related requirements | FR-28, BR-08, NFR-09 |
+| Included by | UC-18 Mark copy lost |
+| Increment | v0.7.0 |
+| Sequence diagram | [`uml/seq-fine-return.puml`](../uml/seq-fine-return.puml) |
+| Preconditions | A loan is being marked lost. |
+| Postconditions | The loan has one `UNPAID` fine of type `LOST`. |
+
+**Main success scenario**
+
+1. The system takes the title's replacement price.
+2. The system creates the fine with who marked the loan lost and when, in the same transaction.
+3. The system shows the fine with the confirmation.
+
+**Alternative / exception flows**
+
+- 1a. The replacement price is 0 → no fine.
+- The loan was already late → there is still only the `LOST` fine, with no late days added (BR-08).
+
+---
+
 ### UC-27 Record payment / waive fine
 
 | Field | Value |
 |---|---|
 | Actors | Librarian |
-| Related requirements | FR-29, FR-30, BR-05, NFR-09 |
+| Related requirements | FR-29, BR-05, NFR-09 |
 | Increment | v0.7.0 |
+| Diagrams | [`uml/seq-fine-payment.puml`](../uml/seq-fine-payment.puml), [`uml/state-fine.puml`](../uml/state-fine.puml) |
 | Preconditions | The librarian is logged in; the member has at least one `UNPAID` fine. |
-| Postconditions | A `Payment` is recorded and the fine's outstanding amount is reduced (status `PAID` when zero), or the fine is `WAIVED` with a reason. |
+| Postconditions | A `Payment` is recorded and the outstanding amount is smaller (`PAID` when zero), or the fine is `WAIVED` with a reason. |
 
 **Main success scenario (payment)**
 
 1. The librarian searches for the member (UC-08) and opens their fines.
-2. The system shows each unpaid fine with its amount, amount paid so far and outstanding amount.
-3. The librarian selects a fine and enters the amount received in cash (simulated payment, A4).
-4. The system checks that the amount is greater than 0 and not more than the outstanding amount.
-5. The system records the payment with amount, date and the librarian who recorded it (NFR-09).
-6. If the outstanding amount is now 0, the system sets the fine to `PAID`.
-7. The system shows the updated balance.
+2. The system shows each fine with its amount, amount paid, outstanding amount and status, and the balance.
+3. The librarian enters the amount received for an unpaid fine (simulated payment, A4).
+4. The system checks that the amount is more than 0 and not more than the outstanding amount.
+5. The system records the payment with amount, time and librarian (NFR-09).
+6. If nothing is owed any more, the fine becomes `PAID`.
+7. The system shows the new balance.
 
 **Alternative / exception flows**
 
-- 4a. Amount ≤ 0 or more than outstanding → "Invalid amount".
-- 6a. Partial payment → the fine stays `UNPAID` with a smaller outstanding amount.
-- E1. **Waive fine:** the librarian chooses "Waive" and must enter a reason; the system sets the fine
-  to `WAIVED` and records who waived it and why. An empty reason is refused.
-- Note: once the member's unpaid total is ≤ 5.000 JOD, they can borrow and renew again (BR-05).
+- 4a. The amount is 0 or less, has more than 3 decimals, or is more than outstanding → "Invalid amount".
+- 4b. The fine is already `PAID` or `WAIVED` → "This fine is already paid or waived".
+- 6a. Part payment → the fine stays `UNPAID` with a smaller outstanding amount.
+- E1. **Waive fine:** the librarian enters a reason (at most 255 characters) and chooses "Waive". The fine
+  becomes `WAIVED`, storing who, when and why. Without a reason: "A waiver needs a reason". Payments already
+  made stay recorded.
+- E2. **A lost copy turns up:** the librarian waives its `LOST` fine with a reason such as "Book found". The
+  system does not cancel it automatically. A fine that is already `PAID` stays paid: there are no refunds.
+
+---
+
+### UC-28 View my fines
+
+| Field | Value |
+|---|---|
+| Actors | Member |
+| Related requirements | FR-30, NFR-01 |
+| Increment | v0.7.0 |
+| Preconditions | The member is logged in. |
+| Postconditions | Nothing is changed. |
+
+**Main success scenario**
+
+1. The member opens "My fines".
+2. The system finds the member from the login, never from the address.
+3. The system shows the outstanding balance and each fine with its title, type, amount, status and payments.
+
+**Alternative / exception flows**
+
+- 3a. The member has no fines → "You have no fines" and a balance of 0.000 JOD.
 
 ---
 

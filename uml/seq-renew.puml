@@ -52,12 +52,12 @@ note right of LoanRepo : read after the locks,\nso the state is current
 LoanRepo --> Svc : Loan
 
 Svc -> Svc : check: loan is ACTIVE or OVERDUE
-Svc -> Elig : requireMayRenew(member, today)
-Elig -> MemSvc : requireEligible(member, today)
-note right of MemSvc : BR-07: not suspended,\nnot expired\n(BR-05 is added in v0.7.0)
-
 Svc -> PolSvc : getPolicy()
 PolSvc --> Svc : LendingPolicy (2 renewals, 14 days)
+Svc -> Elig : requireMayRenew(member, policy, today)
+Elig -> MemSvc : requireEligible(member, today)
+note right of MemSvc : BR-07: not suspended,\nnot expired\nthen BR-05: unpaid fines\n(FineService, v0.7.0)
+
 Svc -> AccSvc : getAccount(accountId)
 AccSvc --> Svc : UserAccount (user)
 Svc -> Loan : renew(policy, today, user)
