@@ -16,6 +16,7 @@ import edu.psut.se.gp11.library.catalog.BookCopy;
 import edu.psut.se.gp11.library.catalog.CatalogService;
 import edu.psut.se.gp11.library.config.LendingPolicy;
 import edu.psut.se.gp11.library.config.LendingPolicyService;
+import edu.psut.se.gp11.library.fine.FineService;
 import edu.psut.se.gp11.library.member.MemberService;
 import edu.psut.se.gp11.library.security.UserAccountService;
 
@@ -35,6 +36,8 @@ class LoanServiceTest {
     private LendingPolicyService lendingPolicyService;
     @Mock
     private UserAccountService userAccountService;
+    @Mock
+    private FineService fineService;
     @InjectMocks
     private LoanService loanService;
 

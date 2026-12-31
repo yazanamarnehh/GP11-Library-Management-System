@@ -12,6 +12,7 @@ import edu.psut.se.gp11.library.catalog.BookCopy;
 import edu.psut.se.gp11.library.catalog.CatalogService;
 import edu.psut.se.gp11.library.config.LendingPolicy;
 import edu.psut.se.gp11.library.config.LendingPolicyService;
+import edu.psut.se.gp11.library.fine.FineService;
 import edu.psut.se.gp11.library.member.Member;
 import edu.psut.se.gp11.library.member.MemberService;
 import edu.psut.se.gp11.library.security.UserAccount;
@@ -28,16 +29,18 @@ public class LoanService {
     private final CatalogService catalogService;
     private final LendingPolicyService lendingPolicyService;
     private final UserAccountService userAccountService;
+    private final FineService fineService;
 
     public LoanService(LoanRepository loanRepository, EligibilityService eligibilityService,
             MemberService memberService, CatalogService catalogService, LendingPolicyService lendingPolicyService,
-            UserAccountService userAccountService) {
+            UserAccountService userAccountService, FineService fineService) {
         this.loanRepository = loanRepository;
         this.eligibilityService = eligibilityService;
         this.memberService = memberService;
         this.catalogService = catalogService;
         this.lendingPolicyService = lendingPolicyService;
         this.userAccountService = userAccountService;
+        this.fineService = fineService;
     }
 
     /**
@@ -97,8 +100,9 @@ public class LoanService {
         if (!loan.isActive()) {
             throw new LoanRuleException("Only an active or overdue loan can be renewed");
         }
-        eligibilityService.requireMayRenew(member, today);
-        loan.renew(lendingPolicyService.getPolicy(), today, userAccountService.getAccount(accountId));
+        LendingPolicy policy = lendingPolicyService.getPolicy();
+        eligibilityService.requireMayRenew(member, policy, today);
+        loan.renew(policy, today, userAccountService.getAccount(accountId));
         return loan;
     }
 
@@ -111,8 +115,11 @@ public class LoanService {
         BookCopy copy = catalogService.lockCopy(barcode);
         Loan loan = loanRepository.findActiveLoanOfCopy(copy.getId())
                 .orElseThrow(() -> new LoanRuleException("This copy is not on loan"));
-        loan.close(LocalDate.now(), userAccountService.getAccount(librarianId));
+        LocalDate today = LocalDate.now();
+        UserAccount librarian = userAccountService.getAccount(librarianId);
+        loan.close(today, librarian);
         copy.returnToShelf();
+        fineService.createOverdueFine(loan, today, librarian); // FR-27
         return loan;
     }
 
@@ -127,8 +134,10 @@ public class LoanService {
         Loan loan = loanRepository.findActiveLoanOfCopy(copy.getId())
                 .filter(activeLoan -> activeLoan.getId().equals(loanId))
                 .orElseThrow(() -> new LoanRuleException("This loan is already closed"));
-        loan.markLost(userAccountService.getAccount(librarianId));
+        UserAccount librarian = userAccountService.getAccount(librarianId);
+        loan.markLost(librarian);
         copy.markLost();
+        fineService.createLostFine(loan, librarian); // FR-28
         return loan;
     }
 

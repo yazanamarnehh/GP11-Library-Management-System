@@ -131,6 +131,9 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | [Activity: login and authorisation](uml/activity-login.puml) | How every request is checked for login and role (FR-09, NFR-01) |
 | [Sequence: check out copy](uml/seq-checkout.puml) | Checks, row locks and the new loan in one transaction (FR-13, FR-14, NFR-03) |
 | [Sequence: renew loan](uml/seq-renew.puml) | Renewal checks, locks and the new due date (FR-21, BR-03) |
+| [Sequence: fine on return or loss](uml/seq-fine-return.puml) | Overdue and lost-copy fines (FR-27, FR-28) |
+| [Sequence: payment and waiver](uml/seq-fine-payment.puml) | Librarian records a payment or waives a fine (FR-29) |
+| [Fine state diagram](uml/state-fine.puml) | `UNPAID` to `PAID` or `WAIVED` (FR-29) |
 | [Activity: checkout checks](uml/activity-checkout-eligibility.puml) | Every check before a copy is lent, with its message (BR-02, BR-07) |
 | [Sequence: return copy](uml/seq-return.puml) | The loan is closed and the copy becomes available in one transaction (FR-17, NFR-03) |
 | [Sequence: overdue check](uml/seq-overdue-job.puml) | Daily job, "Check now" button and the overdue list (FR-18, FR-19) |
@@ -168,6 +171,8 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.4.0 | Returns and overdue: return by barcode, daily overdue check, list of overdue loans, mark a copy as lost |
 | v0.5.0-design | Renewals design: UC-19, renewal sequence diagram and decision table |
 | v0.5.0 | Renewals: members renew their own loans, librarians any loan, at most twice |
+| v0.7.0-design | Fines design: UC-25 to UC-28, fine sequences and states, block above 5.000 JOD |
+| v0.7.0 | Fines: late return and lost copy, payments and waivers, "My fines", block above 5.000 JOD |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 

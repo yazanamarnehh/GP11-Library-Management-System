@@ -59,6 +59,11 @@ public class LendingPolicy {
         return renewalDate.plusDays(renewalPeriodDays);
     }
 
+    /** BR-04: the fine per day late, but never more than the cap, which is the replacement price of the title. */
+    public BigDecimal overdueFine(int daysLate, BigDecimal cap) {
+        return finePerDay.multiply(BigDecimal.valueOf(Math.max(daysLate, 0))).min(cap);
+    }
+
     public int getLoanPeriodDays() {
         return loanPeriodDays;
     }

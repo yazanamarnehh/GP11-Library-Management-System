@@ -97,7 +97,7 @@ class ReturnIntegrationTest {
 
     /** The loans are still ACTIVE here: lateness must not depend on the daily check. */
     @ParameterizedTest
-    @CsvSource({"0, ''", "1, ', 1 day late'", "3, ', 3 days late'"})
+    @CsvSource({"0, ''", "1, ', 1 day late, fine 0.250 JOD'", "3, ', 3 days late, fine 0.750 JOD'"})
     void messageSaysHowLateTheCopyIs(int daysLate, String ending) throws Exception {
         lend(lina, "B-1", TODAY.minusDays(daysLate));
 
@@ -203,7 +203,7 @@ class ReturnIntegrationTest {
 
         markLost(loanId, lina.getId())
                 .andExpect(redirectedUrl("/librarian/members/" + lina.getId() + "/loans"))
-                .andExpect(flash().attribute("message", "\"Java Basics\" marked as lost"));
+                .andExpect(flash().attribute("message", "\"Java Basics\" marked as lost, fine 10.000 JOD"));
         saveAndClear();
 
         assertThat(loan(loanId))

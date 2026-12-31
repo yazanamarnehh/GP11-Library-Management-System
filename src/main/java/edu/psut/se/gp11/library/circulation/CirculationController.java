@@ -20,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import edu.psut.se.gp11.library.catalog.CatalogRuleException;
 import edu.psut.se.gp11.library.catalog.CopyNotFoundException;
+import edu.psut.se.gp11.library.fine.FineService;
 import edu.psut.se.gp11.library.member.MemberNotFoundException;
 import edu.psut.se.gp11.library.member.MemberRuleException;
 import edu.psut.se.gp11.library.member.MemberService;
@@ -31,10 +32,12 @@ public class CirculationController {
 
     private final LoanService loanService;
     private final MemberService memberService;
+    private final FineService fineService;
 
-    public CirculationController(LoanService loanService, MemberService memberService) {
+    public CirculationController(LoanService loanService, MemberService memberService, FineService fineService) {
         this.loanService = loanService;
         this.memberService = memberService;
+        this.fineService = fineService;
     }
 
     // ---------- Check out (UC-11) ----------
@@ -85,7 +88,8 @@ public class CirculationController {
             Loan loan = loanService.returnCopy(returnForm.getBarcode(), librarian.getAccountId());
             int daysLate = loan.daysOverdue(loan.getReturnDate());
             redirect.addFlashAttribute("message", "Returned \"" + loan.getCopy().getTitle().getTitle() + "\" from "
-                    + loan.getMember().getFullName() + (daysLate > 0 ? ", " + count(daysLate, "day") + " late" : ""));
+                    + loan.getMember().getFullName() + (daysLate > 0 ? ", " + count(daysLate, "day") + " late" : "")
+                    + fineText(loan));
             return "redirect:/librarian/return";
         } catch (CopyNotFoundException | CatalogRuleException | LoanRuleException e) {
             model.addAttribute("error", e.getMessage());
@@ -118,7 +122,7 @@ public class CirculationController {
         try {
             Loan loan = loanService.markLost(loanId, librarian.getAccountId());
             redirect.addFlashAttribute("message",
-                    "\"" + loan.getCopy().getTitle().getTitle() + "\" marked as lost");
+                    "\"" + loan.getCopy().getTitle().getTitle() + "\" marked as lost" + fineText(loan));
         } catch (CatalogRuleException | LoanRuleException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -180,6 +184,11 @@ public class CirculationController {
     public String notFound(RuntimeException e, Model model) {
         model.addAttribute("error", e.getMessage());
         return "not-found";
+    }
+
+    /** ", fine 0.250 JOD", or nothing when the loan has no fine (FR-27, FR-28). */
+    private String fineText(Loan loan) {
+        return fineService.getFineOfLoan(loan.getId()).map(fine -> ", fine " + fine.getAmount() + " JOD").orElse("");
     }
 
     /** "1 day", "2 days" */

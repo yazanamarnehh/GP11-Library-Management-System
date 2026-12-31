@@ -1,5 +1,5 @@
 @startuml activity-checkout-eligibility
-' Activity diagram - UC-11 with UC-12 (FR-13, BR-02, BR-05, BR-07) - v0.3.0-design
+' Activity diagram - UC-11 with UC-12 (FR-13, BR-02, BR-05, BR-07) - v0.7.0-design
 
 skinparam shadowing false
 title Activity - Checks before a copy is lent (UC-11, UC-12)
@@ -28,10 +28,12 @@ partition "UC-12 Verify member eligibility" {
   endif
   if (Already 5 active loans? (BR-02)) then (yes)
     :"Member has 5 active loans";
-    note right
-      v0.7.0 adds one more check after this:
-      unpaid fines above 5.000 JOD (BR-05)
-    end note
+    stop
+  else (no)
+  endif
+  if (Unpaid fines above 5.000 JOD? (BR-05)) then (yes)
+    :"Unpaid fines of <total> JOD are above
+    the limit of 5.000 JOD";
     stop
   else (no)
   endif

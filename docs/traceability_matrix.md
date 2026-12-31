@@ -33,10 +33,10 @@ branch that changes its status.
 | FR-24 | UC Expire holds (Scheduler); `state-book-copy` | v0.6.0 | planned: `reservation` | planned | Planned |
 | FR-25 | UC Manage my reservations | v0.6.0 | planned: `reservation` | planned | Planned |
 | FR-26 | UC Check out held copy; `state-book-copy` | v0.6.0 | planned: `reservation`, `circulation` | planned | Planned |
-| FR-27 | UC Calculate overdue fine; `Fine`; `class-domain` (`Fine`) | v0.7.0 | planned: `fine` | planned | Planned |
-| FR-28 | UC Charge lost copy | v0.7.0 | planned: `fine` | planned | Planned |
-| FR-29 | UC Record payment / waive fine; `Payment`; `class-domain` (`Payment`) | v0.7.0 | planned: `fine` | planned | Planned |
-| FR-30 | UC View my fines | v0.7.0 | planned: `fine` | planned | Planned |
+| FR-27 | UC-25; `seq-fine-return`, `state-fine`, `class-domain` (`LendingPolicy.overdueFine`) | v0.7.0 | `fine`: `FineService.createOverdueFine()`; `circulation`: `LoanService.returnCopy()`; `config`: `LendingPolicy.overdueFine()` | `LendingPolicyTest`, `FineIntegrationTest`, `ReturnIntegrationTest` | Tests pass; not merged yet |
+| FR-28 | UC-26; `seq-fine-return`, `state-fine` | v0.7.0 | `fine`: `FineService.createLostFine()`; `circulation`: `LoanService.markLost()` | `FineIntegrationTest`, `ReturnIntegrationTest` | Tests pass; not merged yet |
+| FR-29 | UC-27; `seq-fine-payment`, `state-fine`, `class-domain` (`Fine`, `Payment`) | v0.7.0 | `fine`: `FineController`, `FineService.recordPayment()` / `waive()`, `Fine`, `Payment` | `FineTest`, `FineIntegrationTest`, `FineConcurrencyTest` | Tests pass; not merged yet |
+| FR-30 | UC-28; `class-domain` (`Fine.outstanding`) | v0.7.0 | `fine`: `FineController.myFines()`, `FineService.getOwnFines()` | `FineIntegrationTest` | Tests pass; not merged yet |
 | FR-31 | UC Send notifications; `Notification`; `class-domain`, `erd` | v0.8.0 | planned: `notification` | planned | Planned |
 | FR-32 | UC View borrowing history | v0.8.0 | planned: `report` | planned | Planned |
 | FR-33 | UC View reports | v0.8.0 | planned: `report` | planned | Planned |

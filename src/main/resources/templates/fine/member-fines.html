@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Member fines')}"></head>
+<body>
+<header th:replace="~{layout :: navigation}"></header>
+<main>
+    <h1 th:text="'Fines of ' + ${member.fullName}"></h1>
+    <div th:replace="~{layout :: messages}"></div>
+    <p><a class="tag" th:href="@{/librarian/members/{id}(id=${member.id})}">Back to member</a></p>
+    <th:block th:replace="~{fine/fine-list :: list(${fines}, ${balance}, true)}"></th:block>
+</main>
+</body>
+</html>

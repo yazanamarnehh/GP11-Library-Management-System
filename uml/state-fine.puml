@@ -1,0 +1,31 @@
+@startuml state-fine
+title Fine - State Diagram (FineStatus)
+
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #FDFDFD
+  BorderColor #444444
+}
+
+state UNPAID
+state PAID
+state WAIVED
+
+[*] --> UNPAID : late return or lost copy [FR-27, FR-28]
+UNPAID --> UNPAID : part payment [FR-29]
+UNPAID --> PAID : payment leaves nothing owed [FR-29]
+UNPAID --> WAIVED : waive with a reason [FR-29]
+PAID --> [*]
+WAIVED --> [*]
+
+note right of UNPAID
+  Only UNPAID fines count for BR-05:
+  the sum of amount - payments.
+end note
+
+note right of PAID
+  PAID and WAIVED are final:
+  no payment and no waiver.
+end note
+
+@enduml
