@@ -1,5 +1,5 @@
 @startuml erd
-title GP11 Library Management System - ERD (PostgreSQL, v0.2.0-design)
+title GP11 Library Management System - ERD (PostgreSQL, v0.3.0-design)
 
 hide circle
 skinparam shadowing false
@@ -187,6 +187,14 @@ note right of loan
   CREATE UNIQUE INDEX uq_loan_active_copy
     ON loan (copy_id)
     WHERE status IN ('ACTIVE','OVERDUE');
+  Index ix_loan_member_id on member_id: lists
+  and counts a member's loans (FR-15, FR-16, BR-02).
+end note
+
+note bottom of lending_policy
+  Exactly one row: CHECK (id = 1).
+  The V4 migration creates the table and
+  inserts the starting values (BR-01..BR-10).
 end note
 
 note right of reservation

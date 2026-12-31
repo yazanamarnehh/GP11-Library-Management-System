@@ -330,26 +330,107 @@ classes and statuses follow the glossary in
 
 **Main success scenario**
 
-1. The librarian enters the member number.
-2. The librarian scans or types the copy's barcode.
+1. The librarian opens "Check out" and enters the member number (upper or lower case).
+2. The librarian scans or types the copy's barcode and sends the form.
 3. The system verifies the member's eligibility (**include UC-12**):
-   member is not suspended and membership not expired (BR-07); unpaid fines ≤ 5.000 JOD (BR-05);
-   fewer than 5 active or overdue loans (BR-02).
-4. The system checks that the copy is `AVAILABLE`.
+   member is not suspended and membership not expired (BR-07); fewer than 5 active or overdue loans (BR-02);
+   unpaid fines ≤ 5.000 JOD (BR-05, from v0.7.0).
+4. The system checks that the title is active and the copy is `AVAILABLE`.
 5. The system creates the loan with checkout date = today and due date = today + 14 days (BR-01, FR-14),
    recording who performed it and when (NFR-09).
 6. The system sets the copy to `ON_LOAN`.
-7. The system shows a confirmation with the title and due date.
+7. The system shows a confirmation with the title and due date. The member number stays in the form for the
+   next book.
 
-**Alternative / exception flows**
+Diagrams: [`seq-checkout`](../uml/seq-checkout.puml),
+[`activity-checkout-eligibility`](../uml/activity-checkout-eligibility.puml),
+[`state-loan`](../uml/state-loan.puml).
+
+**Alternative / exception flows** (the first check that fails is shown; the entered values stay in the form)
 
 - 1a. Member number not found → "Member not found".
 - 2a. Barcode not found → "Copy not found".
-- 3a. Any eligibility rule fails → the checkout is refused and the reason is shown (e.g. "Member has 5 active loans") (FR-13).
-- 4a. Copy is `ON_HOLD` → continue with **UC-24 Check out held copy**: allowed only for the member whose reservation is `READY`; that reservation becomes `FULFILLED` (FR-26).
+- 3a. Any eligibility rule fails → the checkout is refused with the message of UC-12 (FR-13).
+- 4a. Copy is `ON_HOLD` (from v0.6.0) → continue with **UC-24 Check out held copy**: allowed only for the member whose reservation is `READY`; that reservation becomes `FULFILLED` (FR-26).
 - 4b. Copy is `ON_LOAN`, `LOST`, `DAMAGED` or `WITHDRAWN` → "Copy is not available for loan".
+- 4c. The title is deactivated → "This title is deactivated". A title with a copy on loan cannot be deactivated
+  (FR-02), so lending a copy afterwards would break that rule.
 - 5a. Two librarians check out the same copy at the same moment → only one succeeds; the database
   allows at most one active loan per copy (NFR-03).
+- 5b. Two librarians lend different copies to a member with 4 loans at the same moment → only one succeeds, the
+  other sees "Member has 5 active loans" (BR-02).
+
+---
+
+### UC-12 Verify member eligibility (included)
+
+| Field | Value |
+|---|---|
+| Used by | UC-11 Check out copy, UC-19 Renew loan, UC-20 Reserve title |
+| Related requirements | FR-13, BR-02, BR-05, BR-07 |
+| Increment | v0.3.0; BR-05 is added in v0.7.0 |
+| Preconditions | The member exists. |
+| Postconditions | None: the check only reads. Either the member is allowed, or the reason is returned. |
+
+The rules are checked in this order, and the first one that fails gives the message:
+
+| Order | Rule | Refused when | Message | Checkout | Renew | Reserve |
+|---|---|---|---|---|---|---|
+| 1 | BR-07 | The member is suspended | "Member is suspended" | yes | yes | yes |
+| 2 | BR-07 | Today is after the expiry date (the expiry date itself is still valid) | "Membership expired on \<date\>" | yes | yes | yes |
+| 3 | BR-02 | The member has 5 `ACTIVE` or `OVERDUE` loans | "Member has 5 active loans" | yes | no | no |
+| 4 | BR-05 | Unpaid fines are above 5.000 JOD (v0.7.0) | Defined in v0.7.0 | yes | yes | no |
+
+Renewing does not add a loan, so BR-02 is not checked there. The numbers 5 and 5.000 come from `LendingPolicy`.
+
+---
+
+### UC-13 View my loans
+
+| Field | Value |
+|---|---|
+| Actors | Member |
+| Related requirements | FR-15, NFR-01 |
+| Increment | v0.3.0 |
+| Preconditions | The member is logged in. |
+| Postconditions | None: the page only reads. |
+
+**Main success scenario**
+
+1. The member opens "My loans".
+2. The system finds the member through the logged-in account, never through a number in the address, so nobody
+   can open another member's loans.
+3. The system lists the active loans (`ACTIVE` and `OVERDUE`), the earliest due date first: title, barcode,
+   checkout date, due date and days remaining.
+
+**Alternative / exception flows**
+
+- 3a. No active loans → "You have no books on loan".
+- 3b. The due date is today → "Due today".
+- 3c. The due date has passed → "N days overdue". This is calculated from the due date, so it is also correct
+  before the daily overdue job (FR-18, v0.4.0) has run.
+
+---
+
+### UC-14 View member loans
+
+| Field | Value |
+|---|---|
+| Actors | Librarian |
+| Related requirements | FR-16, NFR-09 |
+| Increment | v0.3.0 |
+| Preconditions | The librarian is logged in. |
+| Postconditions | None: the page only reads. |
+
+**Main success scenario**
+
+1. The librarian finds the member (UC-08), opens the member's page and chooses "Loans".
+2. The system shows the same list as in UC-13, and also who checked each copy out and when (NFR-09).
+
+**Alternative / exception flows**
+
+- 1a. The member does not exist → "Member not found".
+- 2a. No active loans → "This member has no books on loan".
 
 ---
 

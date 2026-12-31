@@ -7,6 +7,7 @@ Design checkpoint **v0.1.0-design**, Task D. Diagrams (editable sources in `uml/
 | Domain class diagram | [class-domain.puml](../uml/class-domain.puml) · [PNG](../uml/rendered/class-domain.png) | Principal domain classes, enums, associations, multiplicities |
 | ERD | [erd.puml](../uml/erd.puml) · [PNG](../uml/rendered/erd.png) | PostgreSQL tables, keys, unique constraints, audit columns |
 | BookCopy state diagram | [state-book-copy.puml](../uml/state-book-copy.puml) · [PNG](../uml/rendered/state-book-copy.png) | Lifecycle of a copy (`CopyStatus`) |
+| Loan state diagram | [state-loan.puml](../uml/state-loan.puml) · [PNG](../uml/rendered/state-loan.png) | Lifecycle of a loan (`LoanStatus`), added in v0.3.0-design |
 
 Class and status names follow the glossary in [project_description.md](project_description.md#6-glossary-shared-vocabulary--use-these-exact-names-in-uml-and-code).
 Classes are grouped by the feature packages decided in [architecture.md](architecture.md):
@@ -62,9 +63,8 @@ additions that the glossary does not define: `FineType` (`OVERDUE`, `LOST`) and 
    the payments; the status becomes `PAID` when it reaches zero. BR-05 sums `outstanding()` of `UNPAID` fines.
 5. **Renewal audit is kept on the loan** (`last_renewed_by`, `last_renewed_at`, `renewal_count`) instead of a separate `Renewal` class,
    to keep the class list of this increment small. If a full renewal history is needed later (reports), a `Renewal` table can be added in a later design increment.
-6. **`LendingPolicy` is a value object, stored as a one-row table `lending_policy`.** Defaults come from the `library.policy.*`
-   configuration (see architecture decisions); the administrator can update them (FR-34). *Review point for the team: this slightly extends the
-   "stored as configuration" decision in `architecture.md`.*
+6. **`LendingPolicy` is a value object, stored as a one-row table `lending_policy`.** The V4 migration inserts the starting values
+   (decision of 2026-12-31 in `architecture.md`); the administrator can update them (FR-34).
 7. **One active reservation per member and title** (partial unique index on `reservation`). This is not stated in BR-09 explicitly; it avoids a member holding two queue places for the same title.
 8. **Money uses `numeric(8,3)` / `BigDecimal`** because BR-04 is 0.250 JOD per day (three decimals, JOD has 1000 fils).
 9. **Fields named `read` / `status` / `type`** are stored as `is_read`, `status`, `fine_type`, `notification_type` to avoid SQL reserved words.
@@ -105,3 +105,15 @@ Enums are stored as `varchar` columns (`status`, `role`, `fine_type`, `notificat
 
 FR-04 also allows changing between `DAMAGED`, `LOST` and `WITHDRAWN` directly; this is stated in a note on the diagram to keep it readable.
 FR-04 changes are refused in `ON_LOAN` and `ON_HOLD`, which matches the diagram (no librarian transition leaves those states except through circulation actions).
+
+## 6. Loan state transitions
+
+| From | To | Trigger | Requirement | Version |
+|---|---|---|---|---|
+| — | `ACTIVE` | Checkout | FR-13, FR-14 | v0.3.0 |
+| `ACTIVE` | `OVERDUE` | Daily job, due date has passed | FR-18 | v0.4.0 |
+| `ACTIVE` / `OVERDUE` | `RETURNED` | Return | FR-17 | v0.4.0 |
+| `ACTIVE` / `OVERDUE` | `LOST` | Mark lost | FR-20 | v0.4.0 |
+| `ACTIVE` / `OVERDUE` | `ACTIVE` | Renew, new due date | FR-21 | v0.5.0 |
+
+`RETURNED` and `LOST` are final. If a lost copy is found, the copy goes back to `AVAILABLE` (FR-04), but the loan stays `LOST`.

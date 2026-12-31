@@ -1,0 +1,68 @@
+@startuml activity-checkout-eligibility
+' Activity diagram - UC-11 with UC-12 (FR-13, BR-02, BR-05, BR-07) - v0.3.0-design
+
+skinparam shadowing false
+title Activity - Checks before a copy is lent (UC-11, UC-12)
+
+|Librarian|
+start
+:Enter member number\nand scan barcode;
+
+|System|
+if (Member number exists?) then (no)
+  :"Member not found";
+  stop
+else (yes)
+endif
+
+partition "UC-12 Verify member eligibility" {
+  if (Member suspended? (BR-07)) then (yes)
+    :"Member is suspended";
+    stop
+  else (no)
+  endif
+  if (Membership expired? (BR-07)) then (yes)
+    :"Membership expired on <date>";
+    stop
+  else (no)
+  endif
+  if (Already 5 active loans? (BR-02)) then (yes)
+    :"Member has 5 active loans";
+    note right
+      v0.7.0 adds one more check after this:
+      unpaid fines above 5.000 JOD (BR-05)
+    end note
+    stop
+  else (no)
+  endif
+}
+
+if (Barcode exists?) then (no)
+  :"Copy not found";
+  stop
+else (yes)
+endif
+if (Title is active?) then (no)
+  :"This title is deactivated";
+  stop
+else (yes)
+endif
+if (Copy is AVAILABLE?) then (no)
+  :"Copy is not available for loan";
+  note right
+    v0.6.0: an ON_HOLD copy may be lent to
+    the member it is held for (FR-26)
+  end note
+  stop
+else (yes)
+endif
+
+:Create the loan: due date = today + 14 days (BR-01)
+Set the copy to ON_LOAN (FR-14)
+Store the librarian and the time (NFR-09);
+
+|Librarian|
+:See the title and due date;
+stop
+
+@enduml
