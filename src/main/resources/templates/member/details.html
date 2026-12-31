@@ -22,6 +22,7 @@
     </dl>
     <p>
         <a class="tag" th:href="@{/librarian/members/{id}/loans(id=${member.id})}">Loans</a>
+        <a class="tag" th:href="@{/librarian/members/{id}/fines(id=${member.id})}">Fines</a>
         <a class="tag" th:href="@{/librarian/checkout(memberNumber=${member.memberNumber})}">Check out a copy</a>
         <a th:href="@{/librarian/members/{id}/edit(id=${member.id})}">Edit member</a>
     </p>
