@@ -187,7 +187,9 @@ gives the message. "-" means the value does not matter. Each row becomes a test.
 | R6 (v0.6.0) | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | yes | "This title is reserved by another member" |
 | R7 | `ACTIVE` / `OVERDUE` | no | no | no | 0 or 1 | no | Renewed: due today + 14, `ACTIVE` |
 
-Before the table, a member who names another member's loan gets "access denied" (403).
+Before the table, a member who names another member's loan gets "access denied" (403). To check this and to know
+what to lock, `LoanRepository.findRenewalTarget()` first reads only the member number, the member's account and
+the barcode (`RenewalTarget`). The loan itself is read after the locks.
 
 ### Fines design (v0.7.0)
 
@@ -213,7 +215,8 @@ The outstanding amount is not stored: it is the fine amount minus its payments, 
 renewal share one check. A total of exactly 5.000 JOD is allowed, 5.001 is refused.
 
 **Packages:** `circulation` calls `FineService` after a return, after marking a loan lost and in the eligibility
-check. `FineService` calls no `circulation` service; `Fine` only refers to the `Loan` entity, to know the book and
+check. The unpaid total is added up by the database (`FineRepository.sumOutstanding()`), without loading entities,
+because checkout asks for it before the copy is locked. `FineService` calls no `circulation` service; `Fine` only refers to the `Loan` entity, to know the book and
 the due date.
 
 ### Key dependencies between packages

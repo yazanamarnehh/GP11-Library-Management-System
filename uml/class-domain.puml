@@ -110,6 +110,7 @@ package "circulation" {
     + daysRemaining(today : LocalDate) : int
     + isOverdue(today : LocalDate) : boolean
     + daysOverdue(today : LocalDate) : int
+    + isActive() : boolean
     + canRenew(policy : LendingPolicy) : boolean
     + renew(policy : LendingPolicy, today : LocalDate, renewedBy : UserAccount) : void
     + close(returnDate : LocalDate, returnedBy : UserAccount) : void
@@ -209,6 +210,7 @@ package "config" {
     - maxActiveReservations : int = 3
     - dueSoonDays : int = 2
     + dueDateFrom(start : LocalDate) : LocalDate
+    + renewedDueDateFrom(renewalDate : LocalDate) : LocalDate
     + overdueFine(daysLate : int, cap : BigDecimal) : BigDecimal
   }
 }

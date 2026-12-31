@@ -699,7 +699,8 @@ Diagram: [`seq-mark-lost`](../uml/seq-mark-lost.puml).
 - 4b. The fine is already `PAID` or `WAIVED` → "This fine is already paid or waived".
 - 6a. Part payment → the fine stays `UNPAID` with a smaller outstanding amount.
 - E1. **Waive fine:** the librarian enters a reason (at most 255 characters) and chooses "Waive". The fine
-  becomes `WAIVED`, storing who, when and why. Without a reason: "A waiver needs a reason". Payments already
+  becomes `WAIVED`, storing who, when and why. Without a reason: "A waiver needs a reason"; with a longer one: "A
+  reason can be at most 255 characters". Payments already
   made stay recorded.
 - E2. **A lost copy turns up:** the librarian waives its `LOST` fine with a reason such as "Book found". The
   system does not cancel it automatically. A fine that is already `PAID` stays paid: there are no refunds.

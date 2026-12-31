@@ -46,6 +46,11 @@ All automated tests live in `tests/java` (configured as Maven's test source dire
 | `OverdueSchedulerTest` (2 tests) | Component | FR-18 | `circulation.OverdueScheduler`: runs at 00:05 and at the start (service mocked) | v0.4.0 | Pass |
 | `ReturnIntegrationTest` (18 cases) | Integration | FR-17–FR-20, NFR-09 | `circulation` package, pages and PostgreSQL | v0.4.0 | Pass |
 | `ReturnConcurrencyTest` (4 tests) | Integration | FR-17, FR-18, FR-20, NFR-03 | Return at the same moment as a second return, "mark as lost", a checkout or the overdue check | v0.4.0 | Pass |
+| `RenewalIntegrationTest` (9 tests) | Integration | FR-21, BR-03, BR-07, NFR-01, NFR-09 | `circulation` package, pages and PostgreSQL; one test per decision table row | v0.5.0 | Pass |
+| `RenewalConcurrencyTest` (2 tests) | Integration | FR-21, BR-03, NFR-03 | A renewal at the same moment as a second renewal or a return | v0.5.0 | Pass |
+| `FineTest` (11 cases) | Unit | FR-29, NFR-09 | `fine.Fine`: payments, waivers, outstanding amount | v0.7.0 | Pass |
+| `FineIntegrationTest` (15 cases) | Integration | FR-27–FR-30, BR-04, BR-05, BR-08, NFR-01 | `fine` package, pages and PostgreSQL | v0.7.0 | Pass |
+| `FineConcurrencyTest` (1 test) | Integration | FR-29, NFR-03 | Two payments of the same fine at the same moment | v0.7.0 | Pass |
 
 ## Results per increment
 
@@ -76,5 +81,15 @@ JaCoCo): `MemberService` 100 % (25 of 25), `UserAccountService` 93 % (56 of 60),
 `./mvnw verify` on 2026-12-31 — 224 tests, 0 failures. With the row lock on the copy removed in a separate copy, 3 of
 the 4 `ReturnConcurrencyTest` tests fail, so the tests do find the error. The fourth (overdue check) needs no copy
 lock: the `UPDATE` itself waits for the return.
+
+### v0.5.0
+
+`./mvnw verify` on 2026-12-31 — 244 tests, 0 failures. The first run failed one test
+(`ReturnIntegrationTest.onlyTheLibrarianSeesTheLostButton`): members could see "Mark as lost" on "My loans". The
+template was fixed.
+
+### v0.7.0
+
+`./mvnw verify` on 2026-12-31 — 285 tests, 0 failures. The return tests now also expect the fine in the message.
 
 Docker must be running for the integration and system tests.

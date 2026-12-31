@@ -170,7 +170,9 @@ Run it once only: a second time it stops with a "duplicate key" error and change
 | v0.4.0-design | Returns and overdue design: UC-15–UC-18, return, overdue check and mark-lost sequences |
 | v0.4.0 | Returns and overdue: return by barcode, daily overdue check, list of overdue loans, mark a copy as lost |
 | v0.5.0-design | Renewals design: UC-19, renewal sequence diagram and decision table |
+| v0.5.0 | Renewals: members renew their own loans, librarians any loan, at most twice |
 | v0.7.0-design | Fines design: UC-25 to UC-28, fine sequences and states, block above 5.000 JOD |
+| v0.7.0 | Fines: late return and lost copy, payments and waivers, "My fines", block above 5.000 JOD |
 
 Full plan: [docs/incremental_development_plan.md](docs/incremental_development_plan.md)
 
